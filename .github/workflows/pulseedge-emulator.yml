@@ -20,7 +20,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ github.event.workflow_run.id }}
-          pattern: 'pulseedge-v5-rc*-debug-apk'
+          pattern: 'pulseedge-v*-debug-apk'
           merge-multiple: true
           path: apk
       - uses: actions/download-artifact@v4
@@ -29,6 +29,12 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           name: pulseedge-native-test-apk
           path: native-tests
+      - name: Verify required APKs exist
+        run: |
+          test -s apk/app-debug.apk
+          test -s apk/SHA256SUMS.txt
+          test -s native-tests/app-debug-androidTest.apk
+          (cd apk && sha256sum -c SHA256SUMS.txt)
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
