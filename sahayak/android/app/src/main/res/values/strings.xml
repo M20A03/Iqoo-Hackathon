@@ -4,4 +4,6 @@
     <string name="title_activity_main">PulseEdge OS</string>
     <string name="package_name">com.sahayak.app</string>
     <string name="custom_url_scheme">com.sahayak.app</string>
+    <string name="navigation_service_label">PulseEdge navigation</string>
+    <string name="navigation_service_description">Optional Home and Back actions requested inside PulseEdge. Does not read other apps, collect screen content, or perform transactions.</string>
 </resources>

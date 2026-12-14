@@ -1,0 +1,84 @@
+package com.sahayak.app;
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.AudioManager;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+
+@CapacitorPlugin(name="PulseEdgeTools", permissions={@Permission(alias="notifications",strings={Manifest.permission.POST_NOTIFICATIONS})})
+public class PulseEdgeToolsPlugin extends Plugin {
+ private static final String ALIAS="PulseEdgeNotesV1";
+ private static final String PREFS="pulseedge_secure_notes";
+ private JSObject flag(String key,boolean value){JSObject r=new JSObject();r.put(key,value);return r;}
+ @PluginMethod public void navigationStatus(PluginCall call){getActivity().runOnUiThread(()->call.resolve(flag("enabled",PulseEdgeNavigationService.available())));}
+ @PluginMethod public void navigate(PluginCall call){
+  String action=call.getString("action","");
+  getActivity().runOnUiThread(()->{if(!getActivity().hasWindowFocus()){call.reject("Open PulseEdge before requesting navigation.");return;}call.resolve(flag("performed",PulseEdgeNavigationService.navigate(action)));});
+ }
+ @PluginMethod public void deviceState(PluginCall call){
+  try{BatteryManager b=(BatteryManager)getContext().getSystemService(Context.BATTERY_SERVICE);AudioManager audio=(AudioManager)getContext().getSystemService(Context.AUDIO_SERVICE);JSObject r=new JSObject();
+   int battery=b==null?-1:b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+   r.put("battery",battery>=0&&battery<=100?battery:-1);r.put("androidApi",Build.VERSION.SDK_INT);r.put("volume",audio==null?-1:audio.getStreamVolume(AudioManager.STREAM_MUSIC));r.put("maxVolume",audio==null?-1:audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));call.resolve(r);
+  }catch(Exception e){call.reject("Device information unavailable.");}
+ }
+ @PluginMethod public void changeVolume(PluginCall call){
+  String direction=call.getString("direction","");
+  if(!"up".equals(direction)&&!"down".equals(direction)){call.reject("Unsupported volume action");return;}
+  getActivity().runOnUiThread(()->{try{AudioManager audio=(AudioManager)getContext().getSystemService(Context.AUDIO_SERVICE);if(audio==null){call.reject("Volume unavailable");return;}audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,"up".equals(direction)?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,AudioManager.FLAG_SHOW_UI);JSObject r=new JSObject();r.put("volume",audio.getStreamVolume(AudioManager.STREAM_MUSIC));call.resolve(r);}catch(Exception e){call.reject("Volume unavailable");}});
+ }
+ private SharedPreferences prefs(){return getContext().getSharedPreferences(PREFS,Context.MODE_PRIVATE);}
+ private SecretKey key(boolean create) throws Exception {
+  KeyStore store=KeyStore.getInstance("AndroidKeyStore");store.load(null);
+  if(store.containsAlias(ALIAS))return (SecretKey)store.getKey(ALIAS,null);
+  if(!create)throw new IllegalStateException("Missing key");
+  KeyGenerator generator=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");
+  generator.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());
+  return generator.generateKey();
+ }
+ @PluginMethod public synchronized void saveNote(PluginCall call){
+  String text=call.getString("text","");
+  if(text.isEmpty()||text.length()>12000){call.reject("Enter a note of 1–12000 characters.");return;}
+  try{Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key(true));byte[] ciphertext=cipher.doFinal(text.getBytes(StandardCharsets.UTF_8));String envelope=Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)+":"+Base64.encodeToString(ciphertext,Base64.NO_WRAP);
+   if(!prefs().edit().putString("note",envelope).commit()){call.reject("Could not save note.");return;}call.resolve(flag("saved",true));
+  }catch(Exception e){call.reject("Encrypted storage unavailable; note was not saved.");}
+ }
+ @PluginMethod public synchronized void readNote(PluginCall call){
+  try{String envelope=prefs().getString("note",null);JSObject r=new JSObject();if(envelope==null){r.put("text","");call.resolve(r);return;}String[] parts=envelope.split(":",2);Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key(false),new GCMParameterSpec(128,Base64.decode(parts[0],Base64.NO_WRAP)));r.put("text",new String(cipher.doFinal(Base64.decode(parts[1],Base64.NO_WRAP)),StandardCharsets.UTF_8));call.resolve(r);
+  }catch(Exception e){call.reject("Could not decrypt note. It has not been overwritten.");}
+ }
+ @PluginMethod public synchronized void deleteNote(PluginCall call){
+  try{if(!prefs().edit().remove("note").commit()){call.reject("Could not delete note.");return;}KeyStore store=KeyStore.getInstance("AndroidKeyStore");store.load(null);if(store.containsAlias(ALIAS))store.deleteEntry(ALIAS);call.resolve(flag("deleted",true));}catch(Exception e){call.reject("Deletion incomplete; try again.");}
+ }
+ private PendingIntent reminderIntent(int flags){return PendingIntent.getBroadcast(getContext(),1,new Intent(getContext(),PulseEdgeReminderReceiver.class),flags|PendingIntent.FLAG_IMMUTABLE);}
+ @PluginMethod public void scheduleReminder(PluginCall call){
+  if(Build.VERSION.SDK_INT>=33&&getPermissionState("notifications")!=PermissionState.GRANTED){requestPermissionForAlias("notifications",call,"notificationPermission");return;}schedule(call);
+ }
+ @PermissionCallback private void notificationPermission(PluginCall call){if(getPermissionState("notifications")!=PermissionState.GRANTED){call.reject("Notification permission denied.");return;}schedule(call);}
+ private void schedule(PluginCall call){
+  try{Long at=call.getLong("at");long now=System.currentTimeMillis();if(at==null||at<=now||at>now+366L*24*60*60*1000){call.reject("Choose a future time within one year.");return;}NotificationManager nm=(NotificationManager)getContext().getSystemService(Context.NOTIFICATION_SERVICE);if(nm==null||!nm.areNotificationsEnabled()){call.reject("Notifications disabled in Android settings.");return;}AlarmManager alarms=(AlarmManager)getContext().getSystemService(Context.ALARM_SERVICE);if(alarms==null){call.reject("Alarm service unavailable.");return;}alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,reminderIntent(PendingIntent.FLAG_UPDATE_CURRENT));call.resolve(flag("scheduled",true));
+  }catch(Exception e){call.reject("Could not schedule reminder.");}
+ }
+ @PluginMethod public void cancelReminder(PluginCall call){try{AlarmManager alarms=(AlarmManager)getContext().getSystemService(Context.ALARM_SERVICE);PendingIntent pending=reminderIntent(PendingIntent.FLAG_NO_CREATE);if(alarms!=null&&pending!=null){alarms.cancel(pending);pending.cancel();}call.resolve(flag("cancelled",true));}catch(Exception e){call.reject("Could not cancel reminder.");}}
+}

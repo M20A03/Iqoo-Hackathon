@@ -1,12 +1,13 @@
 # PulseEdge OS — Sahayak
 
-A multimodal Android accessibility research project originally developed for the iQOO Hackathon. Current development: **5.0 release candidate**, not a certified medical device or stable production release.
+A multimodal Android accessibility research project originally developed for the iQOO Hackathon. Current development: **5.0 release candidate 2**, not a certified medical device or stable production release.
 
 ## What it does
 - Dedicated responsive workspaces for typed/voice commands, calibrated face gestures, intentional blink and switch scanning.
 - Native Android dialer and speech bridge, with browser fallbacks. Native capabilities require physical-device validation.
 - Communication board, editable reading desk and local daily planner (no notifications).
 - Saved accessibility preferences, optional command history and light/dark/high-contrast workspace shell.
+- RC2: limited opt-in Android Home/Back navigation, real battery and volume status, Keystore-encrypted note, silent single reminder, trusted contacts, offline centre (device verification pending).
 - Original medical and iQOO research modules retained as educational demonstrations.
 
 ## Build and verification
@@ -32,4 +33,4 @@ flowchart TD
 ```
 
 ## Privacy and limitations
-Camera and microphone require user action. Emergency options do not automatically place calls. Speech recognition and OCR may require device services or network access. IndexedDB is local persistence, not encrypted medical storage. No device-level AccessibilityService, clinical validation, cross-device caregiver sync, background reminders or signed production release is claimed. See the engineering report for unfinished phases.
+Camera and microphone require user action. Emergency options do not automatically place calls. Speech recognition and OCR may require device services or network access. IndexedDB is local persistence, not encrypted medical storage. The RC2 AccessibilityService provides only user-requested Home/Back, not cross-app screen reading or clicking. The reminder is approximate and not restored after reboot. No clinical validation, cross-device caregiver sync, biometric vault lock or signed production release is claimed. See the engineering report for unfinished phases.

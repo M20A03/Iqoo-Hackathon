@@ -1,5 +1,5 @@
 import {useState,useEffect,useCallback,useRef,lazy,Suspense} from 'react';
-import {Activity,Home,ScanFace,Eye,Mic,ToggleRight,Pill,FolderHeart,Bot,Settings,History,Grid,HeartPulse,Gamepad2,HelpCircle,MessageSquare,BookOpen,Calendar,Phone,ArrowLeft,VolumeX,ChevronRight,Menu,X,LogIn,LogOut} from 'lucide-react';
+import {Activity,Home,ScanFace,Eye,Mic,ToggleRight,Pill,FolderHeart,Bot,Settings,History,Grid,HeartPulse,Gamepad2,HelpCircle,MessageSquare,BookOpen,Calendar,Lock,Smartphone,WifiOff,Phone,ArrowLeft,VolumeX,ChevronRight,Menu,X,LogIn,LogOut} from 'lucide-react';
 import {onAuthStateChanged, type User} from 'firebase/auth';
 import {auth,signOut} from './utils/firebase';
 import {AuthComponent} from './components/AuthComponent';
@@ -31,8 +31,9 @@ import {RecoveryBoundary} from './components/RecoveryBoundary';
 import {CommunicationBoard,ReadingDesk,DailyPlanner} from './components/DailyTools';
 import {Capacitor} from '@capacitor/core';
 import {Device} from './utils/deviceBridge';
+import {DeviceTools,SecureNote,ReminderTool,TrustedContacts,OfflineCentre} from './components/DeviceTools';
 
-type Page='home'|ControlMode|'shortcuts'|'history'|'caregiver'|'settings'|'help'|'communication'|'reading'|'planner';
+type Page='home'|ControlMode|'shortcuts'|'history'|'caregiver'|'settings'|'help'|'communication'|'reading'|'planner'|'device'|'secure-note'|'reminder'|'contacts'|'offline';
 const pages=[
  {id:'home',title:'Overview',description:'Your workspace',icon:Home},
  {id:'voice',title:'Voice control',description:'Speak or type commands',icon:Mic},
@@ -52,7 +53,12 @@ const pages=[
  {id:'settings',title:'Settings',description:'Language, privacy and access',icon:Settings},
  {id:'communication',title:'Communication board',description:'Speak prepared or custom phrases',icon:MessageSquare},
  {id:'reading',title:'Reading desk',description:'Paste, edit and read text aloud',icon:BookOpen},
- {id:'planner',title:'Daily planner',description:'Local routines and tasks',icon:Calendar}
+ {id:'planner',title:'Daily planner',description:'Local routines and tasks',icon:Calendar},
+ {id:'device',title:'Android controls',description:'Optional navigation and device status',icon:Smartphone},
+ {id:'secure-note',title:'Encrypted note',description:'Android Keystore-protected storage',icon:Lock},
+ {id:'reminder',title:'Silent reminder',description:'One approximate Android notification',icon:Calendar},
+ {id:'contacts',title:'Trusted contacts',description:'Local contacts and confirmed dialer',icon:Phone},
+ {id:'offline',title:'Offline centre',description:'Local capabilities and storage checks',icon:WifiOff}
 ] as const;
 function readPage():Page{const p=window.location.hash.slice(1);return pages.some(x=>x.id===p)?p as Page:'home';}
 const stopSpeech=stopAudio;
@@ -112,7 +118,7 @@ function App(){
  <div className="pe-content">
  <header className="pe-header"><div className="pe-header-left"><button type="button" className="pe-icon pe-mobile" aria-label="Open menu" onClick={()=>setMenuOpen(v=>!v)}><Menu size={22}/></button>{page!=='home'&&<button type="button" className="pe-icon" aria-label="Back to overview" onClick={()=>navigate('home')}><ArrowLeft size={21}/></button>}<div><span className="pe-eyebrow">PulseEdge OS</span><h1>{active.title}</h1></div></div><div className="pe-header-actions"><span className="pe-status"><i className={online?'':'offline'}/>{online?'Online':'Offline'}</span><button type="button" className="pe-icon" aria-label="Stop audio" title="Stop audio" onClick={stopSpeech}><VolumeX size={21}/></button><button type="button" className="pe-sos" aria-label="Emergency options" onClick={openEmergency}><Phone size={20}/></button></div></header>
  <main id="workspace-main" tabIndex={-1} className="pe-main">
- {page==='home'&&<><section className="pe-hero"><div><span className="pe-eyebrow">Assistive technology</span><h2>Control your device,<br/>your way.</h2><p>Choose the input that works for you. Camera and microphone features start only when you enable them.</p><button type="button" className="pe-primary" onClick={()=>navigate('voice')}>Start voice control <ChevronRight size={18}/></button></div><div className="pe-hero-mark"><ScanFace size={82} strokeWidth={1.2}/></div></section><div className="pe-heading"><h2>Accessibility tools</h2><span>Choose a workspace</span></div><div className="pe-grid">{(['voice','face','eye','switch','hybrid','shortcuts','communication','reading','planner'] as Page[]).map(card)}</div><div className="pe-heading"><h2>Health &amp; research</h2><span>Prototype features</span></div><div className="pe-grid">{(['diagnostics','pharma','vault','assistant','caregiver','iqoo'] as Page[]).map(card)}</div><button type="button" className="pe-secondary" onClick={()=>setShowGuide(true)}>Open setup guide</button></>}
+ {page==='home'&&<><section className="pe-hero"><div><span className="pe-eyebrow">Assistive technology</span><h2>Control your device,<br/>your way.</h2><p>Choose the input that works for you. Camera and microphone features start only when you enable them.</p><button type="button" className="pe-primary" onClick={()=>navigate('voice')}>Start voice control <ChevronRight size={18}/></button></div><div className="pe-hero-mark"><ScanFace size={82} strokeWidth={1.2}/></div></section><div className="pe-heading"><h2>Accessibility tools</h2><span>Choose a workspace</span></div><div className="pe-grid">{(['voice','face','eye','switch','hybrid','shortcuts','communication','reading','planner','device','secure-note','reminder','contacts','offline'] as Page[]).map(card)}</div><div className="pe-heading"><h2>Health &amp; research</h2><span>Prototype features</span></div><div className="pe-grid">{(['diagnostics','pharma','vault','assistant','caregiver','iqoo'] as Page[]).map(card)}</div><button type="button" className="pe-secondary" onClick={()=>setShowGuide(true)}>Open setup guide</button></>}
  {page!=='home'&&<div className="pe-page-intro"><p>{active.description}</p>{['diagnostics','vault','caregiver','iqoo'].includes(page)&&<span>Educational prototype — not clinical measurements</span>}</div>}
  <RecoveryBoundary key={page}><Suspense fallback={<section className="pe-panel" role="status">Loading workspace…</section>}>
  {cameraPage&&<section className="pe-panel pe-camera-panel"><div><h2>Camera controls</h2><p>Enable camera access only when ready. Turning it off releases the camera.</p></div>{page==='hybrid'&&<div className="pe-toggle-row"><button type="button" aria-pressed={camera==='face'} className="pe-secondary" onClick={()=>{setCameraEnabled(false);setCamera('face')}}>Face</button><button type="button" aria-pressed={camera==='eye'} className="pe-secondary" onClick={()=>{setCameraEnabled(false);setCamera('eye')}}>Blink</button></div>}<button type="button" data-testid="camera-toggle" className={cameraEnabled?'pe-secondary':'pe-primary'} onClick={()=>setCameraEnabled(v=>!v)}>{cameraEnabled?'Turn camera off':'Enable camera'}</button></section>}
@@ -127,12 +133,13 @@ function App(){
  {page==='communication'&&<CommunicationBoard language={language}/>}
  {page==='reading'&&<ReadingDesk language={language}/>}
  {page==='planner'&&<DailyPlanner/>}
+ {page==='device'&&<DeviceTools/>}{page==='secure-note'&&<SecureNote/>}{page==='reminder'&&<ReminderTool/>}{page==='contacts'&&<TrustedContacts/>}{page==='offline'&&<OfflineCentre/>}
  {page==='history'&&<SavedItems refreshTrigger={refresh}/>}
  {page==='help'&&<><section className="pe-panel"><h2>Getting started</h2><p>Use the overview to select a control mode. Grant device permissions only when asked. Voice availability depends on the device; typed commands are always available.</p><button type="button" className="pe-secondary" onClick={()=>setShowGuide(true)}>Setup guide</button></section><HelpDesk user={user} onSignIn={()=>setShowAuth(true)}/></>}
  {page==='settings'&&<section className="pe-panel"><h2>Accessibility &amp; privacy</h2><label className="pe-setting"><span><strong>Workspace theme</strong><small>Choose light, dark or high contrast</small></span><select aria-label="Workspace theme" value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>{Capacitor.isNativePlatform()&&<><button type="button" className="pe-secondary" onClick={()=>void Device.openAccessibilitySettings().then(r=>setNativeStatus(r.opened?'Android settings opened.':'Settings unavailable.')).catch(()=>setNativeStatus('Settings unavailable.'))}>Open Android accessibility settings</button>{nativeStatus&&<p role="status">{nativeStatus}</p>}</>}<label className="pe-setting"><span><strong>Large controls</strong><small>Increase text and touch target size</small></span><input type="checkbox" checked={large} onChange={e=>setLarge(e.target.checked)}/></label><label className="pe-setting"><span><strong>Save command history</strong><small>Only command types are stored, not transcripts</small></span><input type="checkbox" checked={history} onChange={e=>setHistory(e.target.checked)}/></label><label className="pe-setting"><span><strong>Assistant language</strong><small>Speech support depends on your device</small></span><select aria-label="Assistant language" value={language} onChange={e=>setLanguage(e.target.value as SupportedLangCode)}>{Object.entries(SUPPORTED_INDIAN_LANGUAGES).map(([code,v])=><option key={code} value={code}>{v.nativeName}</option>)}</select></label><div className="pe-setting"><span><strong>Account</strong><small>{user?'Signed in':'Guest mode — no account required'}</small></span><button type="button" className="pe-secondary" onClick={()=>user?void signOut(auth).catch(()=>{}):setShowAuth(true)}>{user?<LogOut size={18}/>:<LogIn size={18}/>} {user?'Sign out':'Sign in'}</button></div></section>}
  {latest&&<section aria-live="polite" data-testid="command-feedback"><AIResponseView message={latest.response} action={latest.type}/></section>}
  </Suspense></RecoveryBoundary>
- <footer className="pe-footer">PulseEdge OS 5.0 RC1 · iQOO Hackathon research prototype</footer>
+ <footer className="pe-footer">PulseEdge OS 5.0 RC2 · iQOO Hackathon research prototype</footer>
  </main></div>
  <nav className="pe-bottom" aria-label="Quick navigation">{(['home','voice','shortcuts','settings'] as Page[]).map(id=>{const p=pages.find(x=>x.id===id)!;const Icon=p.icon;return <button key={id} type="button" aria-current={page===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={22}/><span>{id==='home'?'Home':id==='shortcuts'?'Apps':p.title}</span></button>})}</nav>
  {showSOS&&<EmergencySosModal lang={language} onClose={()=>{stopSpeech();setShowSOS(false)}}/>}

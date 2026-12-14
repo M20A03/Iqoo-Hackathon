@@ -36,3 +36,6 @@ IndexedDB persists preferences, phrases, planner items and opt-in command types.
 
 ## Website
 Both website source copies use the same landing page. The link opens the Android build workflow; a pending or failed workflow is not a download. Deployment is not verified.
+
+## RC2 progress
+RC1 commit 16effaa passed browser smoke tests and Android debug APK assembly, signature check and artifact upload (run 49363492209). RC2 implements limited opt-in Android Home/Back AccessibilityService (no window content), measured battery/API/volume, explicit media volume controls, Android Keystore AES-GCM single-note storage, trusted contact CRUD/dialer, an approximate single silent Android notification, and an offline capability page. Browser tests cover the new routes and contact CRUD; native testing remains required. No biometric gate, arbitrary cross-app clicks, other-app screen reading, precise alarm, reboot restoration or secure caregiver sync is claimed. RC1 remains the known passing APK until RC2 passes separately.
