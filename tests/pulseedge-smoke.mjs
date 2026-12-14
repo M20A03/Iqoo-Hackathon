@@ -25,6 +25,7 @@ try{
     await page.getByTestId('command-feedback').waitFor();
     assert.match(await page.getByTestId('command-feedback').innerText(),/Scrolled within PulseEdge/);
     await page.locator('#typed-command').fill('click focused');await page.getByRole('button',{name:'Run command',exact:true}).click();await page.getByTestId('command-feedback').getByText(/Voice activation of arbitrary focused buttons is disabled/).waitFor();
+    await page.locator('#typed-command').fill('call 9999999999');await page.getByRole('button',{name:'Run command',exact:true}).click();await page.getByRole('button',{name:'Cancel dialer',exact:true}).waitFor();await page.getByRole('button',{name:'Cancel dialer',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Confirm dialer',exact:true}).count(),0);
    }
    if(['face','eye','hybrid'].includes(id))assert.equal(await page.getByTestId('camera-toggle').innerText(),'Enable camera');
    if(id==='eye'){await page.getByTestId('camera-toggle').click();await page.getByTestId('blink-highlight').waitFor();await page.getByRole('button',{name:'Next action',exact:true}).click();await page.getByRole('button',{name:'Select highlighted action',exact:true}).click();await page.getByTestId('command-feedback').getByText(/Scrolled within PulseEdge/).waitFor();await page.getByTestId('camera-toggle').click();}
@@ -52,7 +53,7 @@ try{
   await page.goto('http://127.0.0.1:4173/#keyboard');await page.getByRole('button',{name:'ABCDEF',exact:true}).click();await page.getByRole('button',{name:'A',exact:true}).click();await page.getByRole('button',{name:'Clear',exact:true}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await page.locator('.pe-message').innerText(),'a');
   await page.goto('http://127.0.0.1:4173/#history');await page.getByText('No saved items.',{exact:false}).waitFor();
   await page.goto('http://127.0.0.1:4173/#settings');
-  await page.getByRole('button',{name:'தமிழ்',exact:true}).click();await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-communication').click();await page.getByRole('button',{name:'எனக்கு தண்ணீர் வேண்டும்',exact:true}).click();await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-settings').click();await page.getByRole('button',{name:'English (India)',exact:true}).click();
+  await page.getByRole('button',{name:'தமிழ்',exact:true}).click();await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-communication').click();await page.getByRole('button',{name:'எனக்கு தண்ணீர் வேண்டும்',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.pe-message')?.textContent==='எனக்கு தண்ணீர் வேண்டும்');await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-settings').click();await page.getByRole('button',{name:'English (India)',exact:true}).click();
   await page.getByRole('checkbox',{name:/Large controls/i}).check();
   await page.getByLabel('Workspace theme').selectOption('dark');
   await page.getByLabel('Smile',{exact:true}).selectOption('read screen');

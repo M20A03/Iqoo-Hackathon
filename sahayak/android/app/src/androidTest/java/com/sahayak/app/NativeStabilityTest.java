@@ -69,6 +69,18 @@ public class NativeStabilityTest {
    assertTrue(invoke(scenario,"await p.PulseEdgeDevice.cancelRecognition();await p.PulseEdgeDevice.stopSpeech();return {};").getBoolean("ok"));
   }
  }
+ @Test public void speechResourceQueriesNeverStartRecording() throws Exception {
+  try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   awaitWorkspace(scenario);
+   JSONObject before=value(scenario,"return await p.PulseEdgeDevice.speechDiagnostics();");
+   JSONObject query=invoke(scenario,"return await p.PulseEdgeDevice.checkSpeechLanguage({language:'en-IN'});");
+   if(query.getBoolean("ok")){JSONObject result=query.getJSONObject("value");assertTrue(result.has("queryAvailable"));if(result.optBoolean("queryAvailable")){assertTrue(result.has("installed"));assertTrue(result.has("downloadable"));}}
+   else assertTrue(query.has("error")); // Provider-dependent errors are valid, but must settle.
+   JSONObject voice=value(scenario,"return await p.PulseEdgeDevice.checkTtsLanguage({language:'en-IN'});");assertTrue(voice.has("queryAvailable"));
+   JSONObject after=value(scenario,"return await p.PulseEdgeDevice.speechDiagnostics();");assertEquals(before.getBoolean("microphoneGranted"),after.getBoolean("microphoneGranted"));
+   assertEquals(before.getInt("lastError"),after.getInt("lastError"));
+  }
+ }
  @Test public void encryptedNotePersistsAndDeletesKey() throws Exception {
   Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
   String sample="PulseEdge emulator fixture 42";

@@ -7,3 +7,6 @@ Website canonicalisation and app dead-code cleanup committed. Corrected app revi
 
 ## 6.0 alpha.1 transition
 RC4 exact commit 04e337e passed Android, browser and emulator API 30/35/36. 6.0 alpha uses task-oriented home, persistent registered scanner, draft language packs and English grouped keyboard. New exact-commit tests required; no physical or intended-user acceptance. Do not publish as production. External application interaction relies on Android accessibility tools; no new sensitive permission. Rollback artifact 49385177674.
+
+## Alpha.2 implementation gate
+All 23 language preferences; 15 draft core packs and eight custom/fallback profiles; basic script composer; ability-based onboarding; measured gesture-range practice and one-movement scanner; explicit Android on-device speech and resource requests; safe dialer confirmation and selected-message display. No new production dependencies or permissions. Exact Android/browser/emulator/website checks required. Physical speech, camera, switch, battery, Play Protect, signing, native-speaker review and disability-user acceptance remain mandatory. No configured cloud model backend or general regional-language assistant.
