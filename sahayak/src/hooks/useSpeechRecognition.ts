@@ -18,7 +18,7 @@ export function useSpeechRecognition(langCode:SupportedLangCode='en'){
  const ref=useRef<any>(null),nativeActive=useRef(false),generation=useRef(0);
  const cancel=useCallback(()=>{generation.current++;const r=ref.current;ref.current=null;if(r){r.onresult=null;r.onend=null;r.onerror=null;r.onstart=null;try{r.abort()}catch{/* stopped */}}if(nativeActive.current){nativeActive.current=false;void Device.cancelRecognition().catch(()=>{});}},[]);
  const stopListening=useCallback(()=>{cancel();setTranscript('');setIsListening(false);},[cancel]);
- useEffect(()=>{setIsListening(false);return cancel;},[langCode,cancel]);
+ useEffect(()=>{setIsListening(false);setTranscript('');setError(null);return cancel;},[langCode,cancel]);
  useEffect(()=>{const hide=()=>{if(document.hidden)stopListening();};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[stopListening]);
  const startListening=useCallback(()=>{
   if(ref.current||nativeActive.current||document.hidden)return;

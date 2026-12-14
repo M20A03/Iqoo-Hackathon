@@ -31,6 +31,7 @@ import javax.crypto.spec.GCMParameterSpec;
 public class PulseEdgeToolsPlugin extends Plugin {
  private static final String ALIAS="PulseEdgeNotesV1";
  private static final String PREFS="pulseedge_secure_notes";
+ private PluginCall pendingReminderPermission;
  private JSObject flag(String key,boolean value){JSObject r=new JSObject();r.put(key,value);return r;}
  @PluginMethod public void navigationStatus(PluginCall call){getActivity().runOnUiThread(()->call.resolve(flag("enabled",PulseEdgeNavigationService.available())));}
  @PluginMethod public void navigate(PluginCall call){
@@ -73,12 +74,25 @@ public class PulseEdgeToolsPlugin extends Plugin {
  }
  private PendingIntent reminderIntent(int flags){return PendingIntent.getBroadcast(getContext(),1,new Intent(getContext(),PulseEdgeReminderReceiver.class),flags|PendingIntent.FLAG_IMMUTABLE);}
  @PluginMethod public void scheduleReminder(PluginCall call){
-  if(Build.VERSION.SDK_INT>=33&&getPermissionState("notifications")!=PermissionState.GRANTED){requestPermissionForAlias("notifications",call,"notificationPermission");return;}schedule(call);
+  getActivity().runOnUiThread(()->{
+   Long at=call.getLong("at");long now=System.currentTimeMillis();
+   if(at==null||at<=now||at>now+366L*24*60*60*1000){call.reject("Choose a future time within one year.");return;}
+   if(pendingReminderPermission!=null){call.reject("A notification permission request is already active.");return;}
+   if(Build.VERSION.SDK_INT>=33&&getPermissionState("notifications")!=PermissionState.GRANTED){pendingReminderPermission=call;requestPermissionForAlias("notifications",call,"notificationPermission");return;}
+   schedule(call);
+  });
  }
- @PermissionCallback private void notificationPermission(PluginCall call){if(getPermissionState("notifications")!=PermissionState.GRANTED){call.reject("Notification permission denied.");return;}schedule(call);}
+ @PermissionCallback private void notificationPermission(PluginCall call){
+  if(pendingReminderPermission==null||!pendingReminderPermission.getCallbackId().equals(call.getCallbackId()))return;
+  pendingReminderPermission=null;
+  if(getPermissionState("notifications")!=PermissionState.GRANTED){call.reject("Notification permission denied.");return;}
+  schedule(call);
+ }
+ private void cancelPendingReminder(){if(pendingReminderPermission!=null){PluginCall pending=pendingReminderPermission;pendingReminderPermission=null;pending.reject("Reminder request cancelled.");}}
+ @Override protected void handleOnDestroy(){cancelPendingReminder();}
  private void schedule(PluginCall call){
   try{Long at=call.getLong("at");long now=System.currentTimeMillis();if(at==null||at<=now||at>now+366L*24*60*60*1000){call.reject("Choose a future time within one year.");return;}NotificationManager nm=(NotificationManager)getContext().getSystemService(Context.NOTIFICATION_SERVICE);if(nm==null||!nm.areNotificationsEnabled()){call.reject("Notifications disabled in Android settings.");return;}AlarmManager alarms=(AlarmManager)getContext().getSystemService(Context.ALARM_SERVICE);if(alarms==null){call.reject("Alarm service unavailable.");return;}alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,reminderIntent(PendingIntent.FLAG_UPDATE_CURRENT));call.resolve(flag("scheduled",true));
   }catch(Exception e){call.reject("Could not schedule reminder.");}
  }
- @PluginMethod public void cancelReminder(PluginCall call){try{AlarmManager alarms=(AlarmManager)getContext().getSystemService(Context.ALARM_SERVICE);PendingIntent pending=reminderIntent(PendingIntent.FLAG_NO_CREATE);if(alarms!=null&&pending!=null){alarms.cancel(pending);pending.cancel();}call.resolve(flag("cancelled",true));}catch(Exception e){call.reject("Could not cancel reminder.");}}
+ @PluginMethod public void cancelReminder(PluginCall call){getActivity().runOnUiThread(()->{try{cancelPendingReminder();AlarmManager alarms=(AlarmManager)getContext().getSystemService(Context.ALARM_SERVICE);PendingIntent pending=reminderIntent(PendingIntent.FLAG_NO_CREATE);if(alarms==null){call.reject("Alarm service unavailable.");return;}if(pending!=null){alarms.cancel(pending);pending.cancel();}call.resolve(flag("cancelled",true));}catch(Exception e){call.reject("Could not cancel reminder.");}});}
 }

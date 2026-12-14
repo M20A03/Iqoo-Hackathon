@@ -1,0 +1,28 @@
+# Phase 2 — Android device stability
+
+Baseline b757da0 passed Android build, browser regression, emulator startup and production npm audit (0 findings). Baseline debug artifact: https://github.com/M20A03/Iqoo-Hackathon/actions/runs/49375558278#artifacts.
+
+## Changes
+- RC3 version code 8, version name 5.0.0-rc.3.
+- Native recognition timeout (25 seconds), TTS initialization timeout (15 seconds), stale callback guards, and explicit reminder permission cancellation. Face tracking requires calibration before re-arming. Language change clears stale speech transcript.
+- Build a separate instrumentation APK and run native bridge tests on disposable API 30/35/36 emulators. Native test fixture checks device status, invalid action rejection, real encrypted note round-trip/activity recreation/deletion and key removal, silent reminder schedule/cancel (no notification delivered), and portrait/landscape recovery. No real emergency calls, microphone capture or sensitive data in automated tests.
+- Collect startup times and dumpsys memory snapshots; emulator results are not physical-device measurements.
+
+## Physical-device acceptance checklist
+Use only the verified test APK, never rely on it for medical or emergency care. Use a spare device or backup important app data before upgrade. Debug APK update may fail if previous signing key differs; do not uninstall an existing app with valuable data merely to install the test build.
+Record model, Android version, build commit, result, steps and screen recording (exclude personal information).
+1. Fresh install; launch with network and airplane mode; no automatic sound.
+2. Upgrade over existing debug build if signatures match; verify settings, phrases, tasks and contacts persist.
+3. Navigate every workspace; Android back, keyboard, portrait/landscape, large text, dark mode.
+4. Deny camera and microphone; typed fallback remains usable. Grant them explicitly; cancel immediately; switch pages; confirm hardware indicator turns off.
+5. Native recognition: successful phrase, silence timeout, repeated start/stop, language switch and interruption.
+6. Read aloud, stop audio, Home/background/return; confirm no residual sound. Open emergency options silently; do not place emergency calls.
+7. Face/blink calibration in good/poor light; remove face; verify no accidental trigger, disable camera.
+8. Switch scanning and hybrid input; test physical switch if available.
+9. Use non-sensitive test note; save, reopen after restart, delete. Test contacts and planner persistence.
+10. Schedule a non-critical silent reminder, cancel it, verify no unexpected notification; test permission denial.
+11. Optional accessibility service: explicitly enable, test Home/Back only, disable; verify restricted actions fail safely.
+12. Record cold/warm launch, memory/CPU/battery via Android Studio Profiler or adb; test 20-minute mixed use and device temperature. Do not invent metrics.
+
+## Release gates
+Exact RC3 Android build + browser tests + API matrix must pass. Physical hardware, TalkBack, microphone/camera, real notification delivery, battery and update signing remain manual. No production readiness claim until these gates pass.

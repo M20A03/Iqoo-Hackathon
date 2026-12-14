@@ -19,16 +19,16 @@ export function useFaceTracking(isActive:boolean,sensitivity=0.07){
   const fail=()=>{stop();if(!cancelled){setGestures(neutral());setStatus('Camera or model unavailable — manual simulator');setIsMockMode(true);}};
   const publish=(next:FaceGestures)=>setGestures(prev=>Object.keys(next).every(k=>prev[k as keyof FaceGestures]===next[k as keyof FaceGestures])?prev:next);
   const tick=(now:number)=>{
-   if(cancelled||!model)return;frame=requestAnimationFrame(tick);
+   if(cancelled||!model)return;if(document.hidden){publish(neutral());stop();setStatus('Camera stopped — toggle camera to resume');return;}frame=requestAnimationFrame(tick);
    if(video.readyState<2||video.currentTime===lastTime||now-lastFrame<50)return;lastTime=video.currentTime;lastFrame=now;
    try{
     const result=model.detectForVideo(video,now);const lm=result.faceLandmarks[0],cat=result.faceBlendshapes[0]?.categories;
     if(!lm||!cat||lm.length<455){samples=0;baseline=0;winkAt=0;publish(neutral());setStatus('No face detected — position your face in view');return;}
     const score=(name:string)=>cat.find(c=>c.categoryName===name)?.score??0;
     const height=Math.hypot(lm[152].x-lm[10].x,lm[152].y-lm[10].y);
-    if(height<0.02){samples=0;publish(neutral());setStatus('Move closer to the camera');return;}
+    if(height<0.02){samples=0;baseline=0;winkAt=0;publish(neutral());setStatus('Move closer to the camera');return;}
     const pitch=height>0?(lm[1].y-(lm[234].y+lm[454].y)/2)/height:0;
-    if(samples<24){baseline=(baseline*samples+pitch)/(samples+1);samples++;setStatus(samples===24?'Camera ready — calibrated':'Hold a neutral pose for calibration');return;}
+    if(samples<24){publish(neutral());baseline=(baseline*samples+pitch)/(samples+1);samples++;setStatus(samples===24?'Camera ready — calibrated':'Hold a neutral pose for calibration');return;}
     const l=score('eyeBlinkLeft'),r=score('eyeBlinkRight');const left=r>0.65&&l<0.25,right=l>0.65&&r<0.25;
     if(left){if(!winkAt)winkAt=now;}else winkAt=0;
     publish({...neutral(),smile:score('mouthSmileLeft')>0.55&&score('mouthSmileRight')>0.55,headNodDown:pitch-baseline>sensitivity,headTiltUp:pitch-baseline< -sensitivity,winkLeft:left,winkRight:right,blinkBoth:l>0.7&&r>0.7,sustainedWinkLeft:!!winkAt&&now-winkAt>800});

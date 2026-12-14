@@ -10,7 +10,11 @@ jobs:
   smoke:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 35, 36]
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -19,6 +23,12 @@ jobs:
           pattern: 'pulseedge-v5-rc*-debug-apk'
           merge-multiple: true
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: pulseedge-native-test-apk
+          path: native-tests
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -26,15 +36,18 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           disable-animations: true
           script: |
             (cd apk && sha256sum -c SHA256SUMS.txt)
+            set -e
             adb install apk/app-debug.apk
+            adb install -t native-tests/app-debug-androidTest.apk
+            if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then adb shell pm grant com.sahayak.app android.permission.POST_NOTIFICATIONS; fi
             adb logcat -c
-            adb shell am start -W -n com.sahayak.app/.MainActivity
+            adb shell am start -W -n com.sahayak.app/.MainActivity | tee startup.txt
             sleep 10
             adb shell pidof com.sahayak.app
             adb shell am force-stop com.sahayak.app
@@ -46,13 +59,23 @@ jobs:
             adb shell am start -W -n com.sahayak.app/.MainActivity
             adb shell pidof com.sahayak.app
             adb exec-out screencap -p > emulator-startup.png
+            adb shell dumpsys meminfo com.sahayak.app > meminfo-before.txt
+            adb shell am instrument -w -r -e class com.sahayak.app.NativeStabilityTest com.sahayak.app.test/androidx.test.runner.AndroidJUnitRunner > instrumentation.txt
+            cat instrumentation.txt
+            grep -Eq 'OK \([1-9][0-9]* tests?\)' instrumentation.txt
+            if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED' instrumentation.txt; then exit 1; fi
+            adb shell dumpsys meminfo com.sahayak.app > meminfo-after.txt
             adb logcat -d -s AndroidRuntime:E > android-runtime.log
             if grep -F 'Process: com.sahayak.app' android-runtime.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emulator-startup-evidence
+          name: emulator-device-evidence-api-${{ matrix.api }}
           path: |
             emulator-startup.png
             android-runtime.log
+            startup.txt
+            instrumentation.txt
+            meminfo-before.txt
+            meminfo-after.txt
           if-no-files-found: ignore

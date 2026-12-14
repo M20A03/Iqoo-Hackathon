@@ -52,7 +52,7 @@ jobs:
         run: |
           set -o pipefail
           for attempt in 1 2 3; do
-            if bash gradlew assembleDebug --no-daemon --max-workers=2 2>&1 | tee /tmp/pulseedge-gradle.log; then exit 0; fi
+            if bash gradlew assembleDebug assembleDebugAndroidTest --no-daemon --max-workers=2 2>&1 | tee /tmp/pulseedge-gradle.log; then exit 0; fi
             if ! grep -Eq '429|Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway' /tmp/pulseedge-gradle.log; then exit 1; fi
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 45)); fi
           done
@@ -73,9 +73,17 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: pulseedge-v5-rc2-debug-apk
+          name: pulseedge-v5-rc3-debug-apk
           path: |
             sahayak/android/app/build/outputs/apk/debug/app-debug.apk
             sahayak/android/app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload native instrumentation tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulseedge-native-test-apk
+          path: sahayak/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 7
