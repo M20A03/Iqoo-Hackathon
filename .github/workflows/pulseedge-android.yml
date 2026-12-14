@@ -63,6 +63,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify android/app/build/outputs/apk/debug/app-debug.apk
           cd android/app/build/outputs/apk/debug
           sha256sum app-debug.apk > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
       - name: Preserve Gradle diagnostics
         if: failure()
         uses: actions/upload-artifact@v4

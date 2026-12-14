@@ -1,0 +1,37 @@
+name: PulseEdge dependency remediation candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sahayak/package.json','sahayak/package-lock.json','.github/workflows/pulseedge-dependency-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: sahayak
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate non-force dependency candidate
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || status=$?
+          echo "Non-force audit remediation exit: ${status:-0}"
+          npm ci
+          npm run build
+      - name: Audit remaining dependencies
+        run: npm audit --omit=dev --json > candidate-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-remediation-candidate
+          path: |
+            sahayak/package.json
+            sahayak/package-lock.json
+            sahayak/candidate-audit.json

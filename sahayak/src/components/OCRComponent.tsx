@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Tesseract from 'tesseract.js';
 import { checkMedicationSafety } from '../utils/safetyEngine';
 import { Pill, ShieldAlert, Volume2, Search, AlertTriangle } from 'lucide-react';
@@ -19,6 +19,8 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
   const [supplyMonths, setSupplyMonths] = useState(1);
   const [selectedLang, setSelectedLang] = useState<SupportedLangCode>('en');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const generation=useRef(0);
+  useEffect(()=>()=>{generation.current++;},[]);
 
   const filteredDrugs = searchIndianDrugs(searchQuery);
 
@@ -81,27 +83,32 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
     onTextExtracted('');
     if(file.size>12*1024*1024){setSafetyAlert('Choose an image under 12 MB.');return;}
 
+    const token=++generation.current;
     setIsLoading(true);
     setProgress('Preparing image…');
     setSafetyAlert(null);
 
     try {
       const processedImageUrl = await preprocessImage(file);
+      if(token!==generation.current)return;
+      if(!processedImageUrl)throw new Error('Image decoding failed');
 
       const result = await Tesseract.recognize(processedImageUrl, 'eng', {
         logger: (m) => {
-          if (m.status === 'recognizing text') {
+          if (token===generation.current && m.status === 'recognizing text') {
             setProgress(`${Math.round(m.progress * 100)}%`);
           }
         },
       });
 
+      if(token!==generation.current)return;
       const text = result.data.text.trim();
       onTextExtracted(text);
       if(!text){setSafetyAlert('No text detected. Use a clearer image or manual search.');return;}
 
       // Check CDSCO contraindications
       const safety = await checkMedicationSafety(text);
+      if(token!==generation.current)return;
       if (!safety.isSafe && safety.warning) {
         setSafetyAlert(safety.warning);
       }
@@ -117,10 +124,11 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
 
       }
     } catch (err: any) {
-      console.error('OCR Error:', err);
+      if(token!==generation.current)return;
+      void err;
       setSafetyAlert('Image recognition unavailable. Check your connection for OCR assets, or use manual medicine search.');
     } finally {
-      setIsLoading(false);
+      if(token===generation.current)setIsLoading(false);
       setProgress('');
     }
   };

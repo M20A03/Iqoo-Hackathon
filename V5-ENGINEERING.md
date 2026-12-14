@@ -45,3 +45,6 @@ Saved gesture mappings restrict recognition to safe in-app actions, winks/smile 
 
 ## Cloud privacy and release gates
 Community publishing is opt-in at build time via VITE_ENABLE_COMMUNITY=true, and disabled by default pending server-side verification. Removed fake forum fallback, public email/display-name author fields and swallowed write errors. `sahayak/firestore.rules.candidate` is a proposed deny-by-default rule set, not deployed; test with Firebase Emulator and review other collections before activation. The first npm production audit exited nonzero; advisory details must be reviewed before release. No audited cloud sync or public community security guarantee is claimed.
+
+## QA baseline and remediation
+At 8cb2e65: Android build, browser smoke, emulator startup, both website builds passed; npm production audit reported 50 findings (4 critical, 39 high, 7 moderate). QA patches remove unused AWS deployment dependency roots from active app, eliminate unmeasured eye tracking performance claims and arbitrary focused-click commands, repair empty dialer, improve modal focus, history errors, contact serialization and OCR stale response protection. Exact new CI results required; see QA-MASTER-REPORT.md.

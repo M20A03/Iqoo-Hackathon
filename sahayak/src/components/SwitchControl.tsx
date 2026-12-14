@@ -21,7 +21,7 @@ export function SwitchControl({ isActive, onCommand }: SwitchControlProps) {
   // Auto-scan items
   useEffect(() => {
     let interval: any = null;
-    if (isActive && isScanning) {
+    if (isActive && isScanning && !document.hidden) {
       interval = setInterval(() => {
         setActiveItem(prev => (prev + 1) % COMMANDS.length);
       }, speed);
@@ -31,9 +31,11 @@ export function SwitchControl({ isActive, onCommand }: SwitchControlProps) {
     };
   }, [isActive, isScanning, speed]);
 
+  useEffect(()=>{const hide=()=>{if(document.hidden)setIsScanning(false)};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[]);
+
   // Handle Switch Press (Space or Enter)
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (!isActive || !isScanning || e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement) return;
+    if (!isActive || !isScanning || document.hidden || e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement) return;
     
     if (e.code === 'Space' || e.code === 'Enter') {
       e.preventDefault();
@@ -60,7 +62,7 @@ export function SwitchControl({ isActive, onCommand }: SwitchControlProps) {
             <h2 className="text-base font-black text-slate-900 font-display">
               Motor Switch Control
             </h2>
-            <p className="text-[10px] text-slate-400 font-mono">Single / Dual Switch Scanning</p>
+            <p className="text-[10px] text-slate-400 font-mono">Keyboard-compatible auto scanning</p>
           </div>
         </div>
 

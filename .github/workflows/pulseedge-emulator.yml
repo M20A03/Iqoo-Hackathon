@@ -31,12 +31,20 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
+            (cd apk && sha256sum -c SHA256SUMS.txt)
             adb install apk/app-debug.apk
             adb logcat -c
             adb shell am start -W -n com.sahayak.app/.MainActivity
             sleep 10
             adb shell pidof com.sahayak.app
+            adb shell am force-stop com.sahayak.app
+            adb shell am start -W -n com.sahayak.app/.MainActivity
+            sleep 3
+            adb shell pidof com.sahayak.app
             adb shell dumpsys activity activities | grep -F 'com.sahayak.app'
+            adb shell input keyevent KEYCODE_HOME
+            adb shell am start -W -n com.sahayak.app/.MainActivity
+            adb shell pidof com.sahayak.app
             adb exec-out screencap -p > emulator-startup.png
             adb logcat -d -s AndroidRuntime:E > android-runtime.log
             if grep -F 'Process: com.sahayak.app' android-runtime.log; then exit 1; fi
