@@ -12,10 +12,12 @@ export default defineConfig({
     { name: 'bundle-local-vision-assets', buildStart() { const target=resolve('public/vision/wasm'); mkdirSync(target,{recursive:true}); cpSync(resolve('node_modules/@mediapipe/tasks-vision/wasm'),target,{recursive:true}); } },
     react(),
     VitePWA({
+      disable: process.env.PULSEEDGE_NATIVE_BUILD === '1',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg', 'icons/*.png'],
       workbox: {
-        maximumFileSizeToCacheInBytes: 100 * 1024 * 1024, // Increased to 100 MB for heavy ML models/tasks
+        cleanupOutdatedCaches: true,
+        maximumFileSizeToCacheInBytes: 100 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,json,task}'],
         runtimeCaching: [
           {
@@ -38,8 +40,8 @@ export default defineConfig({
         name: 'PulseEdge OS — Sahayak',
         short_name: 'Sahayak',
         description: 'Hands-free, voice-first accessibility assistant for physical disabilities.',
-        theme_color: '#000000',
-        background_color: '#000000',
+        theme_color: '#133d42',
+        background_color: '#f3f5f7',
         display: 'standalone',
         icons: [
           {

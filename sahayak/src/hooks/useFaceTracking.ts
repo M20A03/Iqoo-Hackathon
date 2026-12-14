@@ -23,7 +23,7 @@ export function useFaceTracking(isActive:boolean){
    if(video.readyState<2||video.currentTime===lastTime||now-lastFrame<50)return;lastTime=video.currentTime;lastFrame=now;
    try{
     const result=model.detectForVideo(video,now);const lm=result.faceLandmarks[0],cat=result.faceBlendshapes[0]?.categories;
-    if(!lm||!cat||lm.length<455){samples=0;baseline=0;winkAt=0;publish(neutral());return;}
+    if(!lm||!cat||lm.length<455){samples=0;baseline=0;winkAt=0;publish(neutral());setStatus('No face detected — position your face in view');return;}
     const score=(name:string)=>cat.find(c=>c.categoryName===name)?.score??0;
     const height=Math.hypot(lm[152].x-lm[10].x,lm[152].y-lm[10].y);
     const pitch=height>0?(lm[1].y-(lm[234].y+lm[454].y)/2)/height:0;
@@ -40,7 +40,7 @@ export function useFaceTracking(isActive:boolean){
    let loaded:FaceLandmarker;try{loaded=await create('GPU');}catch{if(cancelled)return;loaded=await create('CPU');}
    if(cancelled){loaded.close();return;}model=loaded;setStatus('Waiting for camera permission');
    const acquired=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:480},height:{ideal:360}},audio:false});
-   if(cancelled){acquired.getTracks().forEach(t=>t.stop());return;}stream=acquired;video.srcObject=stream;video.muted=true;video.playsInline=true;await video.play();if(!cancelled)frame=requestAnimationFrame(tick);
+   if(cancelled){acquired.getTracks().forEach(t=>t.stop());return;}stream=acquired;stream.getVideoTracks().forEach(track=>track.addEventListener('ended',()=>{if(!cancelled)fail();},{once:true}));video.srcObject=stream;video.muted=true;video.playsInline=true;await video.play();if(!cancelled)frame=requestAnimationFrame(tick);
   }catch{if(!cancelled)fail();}})();
   return()=>{cancelled=true;stop();};
  },[isActive]);

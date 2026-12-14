@@ -42,9 +42,10 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
           return;
         }
 
-        canvas.width = img.width;
-        canvas.height = img.height;
-        ctx.drawImage(img, 0, 0);
+        const scale=Math.min(1,2000/Math.max(img.width,img.height));
+        canvas.width=Math.max(1,Math.round(img.width*scale));
+        canvas.height=Math.max(1,Math.round(img.height*scale));
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
 
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imgData.data;
@@ -73,6 +74,7 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
   };
 
   const handleImageCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if(isLoading)return;
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value='';
