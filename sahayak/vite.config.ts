@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   build: {
-    chunkSizeWarningLimit: 15000, // suppress warnings for large WASM/ML bundles
+    reportCompressedSize: true
   },
   plugins: [
     { name: 'bundle-local-vision-assets', buildStart() { const target=resolve('public/vision/wasm'); mkdirSync(target,{recursive:true}); cpSync(resolve('node_modules/@mediapipe/tasks-vision/wasm'),target,{recursive:true}); } },

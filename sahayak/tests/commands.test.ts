@@ -1,0 +1,21 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseCommand} from '../src/utils/commands.ts';
+test('supported deterministic commands',()=>{
+ for(const [input,action] of [['scroll down','SCROLL_DOWN'],['Please read screen.','READ_SCREEN'],['go home','HOME'],['help','EMERGENCY'],['what time is it?','TIME'],['Open WhatsApp','OPEN_APP'],['स्क्रीन पढ़ो','READ_SCREEN'],['வாட்ஸ்அப்பைத் திற','OPEN_APP']])assert.equal(parseCommand(input).action,action,input);
+});
+test('unsupported and negated instructions never become actions',()=>{
+ for(const text of ['do not scroll down','do not call 112','the word emergency','open calculator','open youtube and send hello','   ','x'.repeat(1001),'not help me','open mouth'])assert.equal(parseCommand(text).action,'UNKNOWN',text);
+});
+test('search preserves user text and does not execute embedded words',()=>{
+ const a=parseCommand('Search for Emergency Help');
+ assert.equal(a.action,'SEARCH');assert.equal(a.text,'Emergency Help');
+ const b=parseCommand('Open YouTube and search for Scroll Down');
+ assert.equal(b.action,'OPEN_AND_SEARCH');assert.equal(b.target,'youtube');assert.equal(b.text,'Scroll Down');
+});
+test('phone action validates digits; direct calls are never implemented by parser',()=>{
+ assert.equal(parseCommand('Call +91 1234567890').contact,'+911234567890');
+ assert.equal(parseCommand('Call Doctor').contact,undefined);
+ assert.equal(parseCommand('Call 123 on WhatsApp').contact,undefined);
+ assert.equal(parseCommand('Click delete').action,'CLICK_ELEMENT');
+});

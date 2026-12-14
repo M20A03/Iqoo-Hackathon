@@ -3,7 +3,7 @@ import {Activity,Home,ScanFace,Eye,Mic,ToggleRight,Pill,FolderHeart,Bot,Settings
 import {onAuthStateChanged, type User} from 'firebase/auth';
 import {auth,signOut} from './utils/firebase';
 import {AuthComponent} from './components/AuthComponent';
-import type {ControlMode} from './components/ModeSelector';
+import type {ControlMode} from './types';
 const ScanComponent=lazy(()=>import('./components/ScanComponent').then(m=>({default:m.ScanComponent})));
 const FaceTracker=lazy(()=>import('./components/FaceTracker').then(m=>({default:m.FaceTracker})));
 const EyeTracking=lazy(()=>import('./components/EyeTracking').then(m=>({default:m.EyeTracking})));
@@ -21,7 +21,7 @@ const FamilyHealthVault=lazy(()=>import('./components/FamilyHealthVault').then(m
 const SunoSahayakAssistant=lazy(()=>import('./components/SunoSahayakAssistant').then(m=>({default:m.SunoSahayakAssistant})));
 import {HumanOnboardingWizard} from './components/HumanOnboardingWizard';
 import {SUPPORTED_INDIAN_LANGUAGES,type SupportedLangCode} from './utils/languageDict';
-import {useLocalAI} from './hooks/useLocalAI';
+import {processCommand} from './utils/localAI';
 import {speakText,stopAudio} from './hooks/useSpeechRecognition';
 import {useSilentSpeech} from './hooks/useSilentSpeech';
 import type {AIResponse as LocalAIResponse} from './utils/localAI';
@@ -79,7 +79,6 @@ function App(){
  const blocked=useRef(false);
  blocked.current=showSOS||showGuide||showAuth;
  useEffect(()=>{if(showSOS||showGuide||showAuth){session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);}},[showSOS,showGuide,showAuth]);
- const {processVoiceCommand}=useLocalAI();
  const navigate=useCallback((next:Page)=>{session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);setLatest(null);setOcr('');setMenuOpen(false);if(readPage()!==next)window.history.pushState(null,'','#'+next);setPage(next);window.scrollTo(0,0);},[]);
  useEffect(()=>{const change=()=>{session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);setLatest(null);setOcr('');setMenuOpen(false);setPage(readPage());window.scrollTo(0,0)};window.addEventListener('hashchange',change);window.addEventListener('popstate',change);return()=>{window.removeEventListener('hashchange',change);window.removeEventListener('popstate',change);};},[]);
  useEffect(()=>{const change=()=>setOnline(navigator.onLine);window.addEventListener('online',change);window.addEventListener('offline',change);const hide=()=>{if(document.hidden){session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);}};document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('online',change);window.removeEventListener('offline',change);document.removeEventListener('visibilitychange',hide);};},[]);
@@ -96,16 +95,16 @@ function App(){
  if(targets[simple]){navigate(targets[simple]);return;}
  if(simple==='stop audio'){stopAudio();return;}
  if(simple==='increase text size'||simple==='large text'){setLarge(true);setLatest({type:'SETTINGS',response:'Large controls enabled.',command:{action:'SETTINGS',confidence:1},logs:[]});return;}
- try{const result=await processVoiceCommand(text,ocr);if(activeSession!==session.current||blocked.current||document.hidden)return;let response:string;
+ try{const result=processCommand(text);if(activeSession!==session.current||blocked.current||document.hidden)return;let response:string;
  if(result.type==='EMERGENCY'){openEmergency();return;}
  if(result.type==='HOME'||result.type==='BACK'){navigate('home');return;}
  if(result.type==='READ_SCREEN'){response=ocr||document.querySelector('#workspace-main')?.textContent?.trim().slice(0,1200)||'No readable text';speakText(response,language);}
- else if(['UNKNOWN','NLP_PARSED'].includes(result.type))response=result.response;
+ else if(result.type==='UNKNOWN')response=result.response;
  else response=await executeDeepLink(result.type,result.command?.target,result.command?.text??result.command?.contact);
  if(activeSession!==session.current||blocked.current)return;
  setLatest({...result,response,logs:[response]});
  if(history){try{await saveItem({type:'command',content:'Command: '+result.type,timestamp:Date.now()});setRefresh(v=>v+1)}catch{/* history optional */}}
- }catch{if(activeSession!==session.current)return;setLatest({type:'ERROR',response:'This action could not be completed. Please try a manual control.',command:{action:'ERROR',confidence:0},logs:['Action unavailable']});}},[processVoiceCommand,ocr,language,history,navigate,openEmergency]);
+ }catch{if(activeSession!==session.current)return;setLatest({type:'ERROR',response:'This action could not be completed. Please try a manual control.',command:{action:'ERROR',confidence:0},logs:['Action unavailable']});}},[ocr,language,history,navigate,openEmergency]);
  useSilentSpeech(breath&&page==='switch'&&!showSOS&&!showGuide&&!showAuth,()=>void handleCommand('read screen'));
  const gesture=useCallback((g:string)=>{if(!gestureKeys.includes(g as GestureKey))return;const action=mapping[g as GestureKey];if(action!=='none')void handleCommand(action);},[handleCommand,mapping]);
  const active=pages.find(p=>p.id===page)||pages[0];

@@ -1,242 +1,39 @@
-import nlp from 'compromise';
-
+/** Deterministic parser for explicitly supported actions. No external NLP runtime. */
 export interface Command {
-  action: string;
-  target?: string;
-  text?: string;
-  contact?: string;
-  number?: number;
-  confidence: number; // 0-1, how confident the parser is
+ action:string;
+ target?:string;
+ text?:string;
+ contact?:string;
+ number?:number;
+ confidence:number;
 }
-
-// Known app names for fuzzy matching
-const KNOWN_APPS = [
-  'whatsapp', 'instagram', 'youtube', 'maps', 'google maps',
-  'chrome', 'settings', 'camera', 'phone', 'messages', 'sms',
-  'telegram', 'signal', 'spotify', 'music', 'calendar',
-  'gmail', 'email', 'contacts', 'clock', 'alarm', 'calculator',
-  'notes', 'files', 'gallery', 'photos', 'twitter', 'x',
-  'facebook', 'snapchat', 'discord', 'slack', 'zoom',
-  'uber', 'swiggy', 'zomato', 'paytm', 'gpay', 'phonepe',
-];
-
-/**
- * Uses compromise.js NLP to extract structured intents from natural language.
- * Handles complex multi-part commands like:
- *   "Open WhatsApp and send hello to Mom"
- *   "Go to settings and turn on WiFi"
- *   "Type I will be there in 10 minutes"
- *   "Click the submit button"
- */
-export function parseCommand(transcript: string): Command {
-  if (!transcript.trim() || transcript.length>1000) return { action: 'UNKNOWN', confidence: 0 };
-  const doc = nlp(transcript);
-  const lower = transcript.toLowerCase().trim();
-  const openExamples=['व्हाट्सएप खोलो','ವಾಟ್ಸಾಪ್ ತೆರೆಯಿರಿ','வாட்ஸ்அப்பைத் திற','వాట్సాప్ తెరవండి','হোয়াটসঅ্যাপ খুলুন','व्हॉट्सअॅप उघडा','વોટ્સએપ ખોલો','വാട്ട്‌സ്ആപ്പ് തുറക്കുക','ਵਟਸਐਪ ਖੋਲ੍ਹੋ'];
-  const readExamples=['स्क्रीन पढ़ो','ಸ್ಕ್ರೀನ್ ಓದಿ','திரையைப் படிக்கவும்','స్క్రీన్ చదవండి','পর্দা পড়ুন','स्क्रीन वाचा','સ્ક્રીન વાંચો','സ്ക്രീൻ വായിക്കുക','ਸਕ੍ਰੀਨ ਪੜ੍ਹੋ'];
-  if(openExamples.includes(lower))return {action:'OPEN_APP',target:'whatsapp',confidence:0.95};
-  if(readExamples.includes(lower))return {action:'READ_SCREEN',confidence:0.95};
-  if(/^(what time is it|time now)[?]?$/.test(lower))return {action:'TIME',confidence:0.95};
-
-
-  // ── 1. NAVIGATION (highest priority, short phrases) ──
-  if (/^(?:go\s+back|back)[.!]?$/.test(lower)) {
-    return { action: 'BACK', confidence: 0.95 };
-  }
-  if (/^(?:go\s+home|home\s*screen)[.!]?$/.test(lower)) {
-    return { action: 'HOME', confidence: 0.95 };
-  }
-  if (/\bscroll\s*down\b/.test(lower)) {
-    return { action: 'SCROLL_DOWN', confidence: 0.95 };
-  }
-  if (/\bscroll\s*up\b/.test(lower)) {
-    return { action: 'SCROLL_UP', confidence: 0.95 };
-  }
-  if (/\bswipe\s*(left)\b/.test(lower)) {
-    return { action: 'SWIPE_LEFT', confidence: 0.9 };
-  }
-  if (/\bswipe\s*(right)\b/.test(lower)) {
-    return { action: 'SWIPE_RIGHT', confidence: 0.9 };
-  }
-
-  // ── 2. COMPLEX: "Open X and send Y to Z" ──
-  const openSendMatch = lower.match(
-    /open\s+(.+?)\s+and\s+(?:send|tell|message|write)\s+['""]?(.+?)['""]?\s+to\s+(.+)/
-  );
-  if (openSendMatch) {
-    const appName = matchApp(openSendMatch[1]);
-    return {
-      action: 'OPEN_AND_SEND',
-      target: appName,
-      text: openSendMatch[2].trim(),
-      contact: capitalizeWords(openSendMatch[3].trim()),
-      confidence: 0.9,
-    };
-  }
-
-  // ── 3. COMPLEX: "Send Y to Z on X" ──
-  const sendToOnMatch = lower.match(
-    /(?:send|tell|message)\s+['""]?(.+?)['""]?\s+to\s+(.+?)\s+on\s+(.+)/
-  );
-  if (sendToOnMatch) {
-    const appName = matchApp(sendToOnMatch[3]);
-    return {
-      action: 'OPEN_AND_SEND',
-      target: appName,
-      text: sendToOnMatch[1].trim(),
-      contact: capitalizeWords(sendToOnMatch[2].trim()),
-      confidence: 0.85,
-    };
-  }
-
-  // ── 4. COMPLEX: "Call X" / "Call X on WhatsApp" ──
-  const callMatch = lower.match(/call\s+(.+?)(?:\s+on\s+(.+))?$/);
-  if (callMatch) {
-    const contact = capitalizeWords(callMatch[1].trim());
-    const app = callMatch[2] ? matchApp(callMatch[2]) : 'phone';
-    return {
-      action: 'CALL',
-      target: app,
-      contact,
-      confidence: 0.9,
-    };
-  }
-
-  // ── 5. OPEN APP (simple) ──
-  const openMatch = lower.match(/(?:open|launch|start|go\s+to)\s+(.+)/);
-  if (openMatch && !lower.includes('open mouth')) {
-    const rawApp = openMatch[1].replace(/\s+and\s+.*$/, '').trim();
-    const appName = matchApp(rawApp);
-
-    // Check if there's "and do something" after
-    const andPart = lower.match(/(?:open|launch)\s+.+?\s+and\s+(.+)/);
-    if (andPart) {
-      const subAction = andPart[1].trim();
-      // "open chrome and search for cats"
-      const searchMatch = subAction.match(/(?:search|look|find)\s+(?:for\s+)?(.+)/);
-      if (searchMatch) {
-        return {
-          action: 'OPEN_AND_SEARCH',
-          target: appName,
-          text: searchMatch[1].trim(),
-          confidence: 0.85,
-        };
-      }
-      // Generic: "open X and Y"
-      return {
-        action: 'OPEN_AND_DO',
-        target: appName,
-        text: subAction,
-        confidence: 0.75,
-      };
-    }
-
-    return { action: 'OPEN_APP', target: appName, confidence: 0.9 };
-  }
-
-  // ── 6. SEARCH ──
-  const searchMatch = lower.match(/(?:search|look\s+up|find|google)\s+(?:for\s+)?(.+)/);
-  if (searchMatch) {
-    return {
-      action: 'SEARCH',
-      text: searchMatch[1].trim(),
-      confidence: 0.85,
-    };
-  }
-
-  // ── 7. TYPE / DICTATE ──
-  const typeMatch = lower.match(/(?:type|write|enter|input|dictate)\s+(.+)/);
-  if (typeMatch) {
-    return {
-      action: 'TYPE',
-      text: typeMatch[1].trim(),
-      confidence: 0.9,
-    };
-  }
-
-  // ── 8. CLICK / TAP ──
-  if (/\b(click|tap|press|select|hit)\b/.test(lower)) {
-    const numMatch = lower.match(/(?:click|tap|press|select|hit)\s+(?:item\s+|number\s+|#)?(\d+)/);
-    if (numMatch) {
-      return {
-        action: 'CLICK',
-        number: parseInt(numMatch[1], 10),
-        confidence: 0.9,
-      };
-    }
-    // "click the submit button" / "tap on settings"
-    const elemMatch = lower.match(
-      /(?:click|tap|press|select|hit)\s+(?:on\s+|the\s+)?(.+?)(?:\s+button)?$/
-    );
-    if (elemMatch) {
-      return {
-        action: 'CLICK_ELEMENT',
-        text: elemMatch[1].trim(),
-        confidence: 0.8,
-      };
-    }
-  }
-
-  // ── 9. MEDIA ──
-  if (/\b(play|resume)\b/.test(lower)) return { action: 'PLAY', confidence: 0.9 };
-  if (/\b(pause|stop)\b/.test(lower)) return { action: 'PAUSE', confidence: 0.9 };
-  if (/\b(skip|next\s*(track|song)?)\b/.test(lower)) return { action: 'SKIP', confidence: 0.9 };
-  if (/\bprevious\b/.test(lower)) return { action: 'PREVIOUS', confidence: 0.9 };
-  if (/\bvolume\s*up\b/.test(lower)) return { action: 'VOLUME_UP', confidence: 0.9 };
-  if (/\bvolume\s*down\b/.test(lower)) return { action: 'VOLUME_DOWN', confidence: 0.9 };
-  if (/\bmute\b/.test(lower)) return { action: 'MUTE', confidence: 0.9 };
-
-  // ── 10. SYSTEM / ACCESSIBILITY ──
-  if (/\bread\s*(screen|text|this|aloud|everything)\b/.test(lower)) {
-    return { action: 'READ_SCREEN', confidence: 0.95 };
-  }
-  if (/\b(magnify|zoom\s*in)\b/.test(lower)) return { action: 'MAGNIFY', confidence: 0.9 };
-  if (/\b(zoom\s*out)\b/.test(lower)) return { action: 'ZOOM_OUT', confidence: 0.9 };
-  if (/\btake\s*(a\s*)?screenshot\b/.test(lower)) return { action: 'SCREENSHOT', confidence: 0.9 };
-  if (/\b(brightness\s*up|brighter)\b/.test(lower)) return { action: 'BRIGHTNESS_UP', confidence: 0.85 };
-  if (/\b(brightness\s*down|dimmer)\b/.test(lower)) return { action: 'BRIGHTNESS_DOWN', confidence: 0.85 };
-  if (/\b(lock\s*screen|lock\s*phone)\b/.test(lower)) return { action: 'LOCK', confidence: 0.9 };
-  if (/\b(show\s*notifications?|notification\s*panel)\b/.test(lower)) {
-    return { action: 'NOTIFICATIONS', confidence: 0.9 };
-  }
-
-  // ── 11. EMERGENCY ──
-  if (/\b(emergency|help\s*me|sos)\b/.test(lower) || lower === 'help') {
-    return { action: 'EMERGENCY', confidence: 0.95 };
-  }
-
-  // ── 12. FALLBACK: use compromise to extract verbs + nouns ──
-  const verbs = doc.verbs().toInfinitive().out('array') as string[];
-  const nouns = doc.nouns().out('array') as string[];
-
-  if (verbs.length > 0 || nouns.length > 0) {
-    return {
-      action: 'NLP_PARSED',
-      text: transcript,
-      target: nouns[0] || undefined,
-      confidence: 0.4,
-    };
-  }
-
-  return { action: 'UNKNOWN', text: transcript, confidence: 0 };
-}
-
-// ── HELPERS ──
-
-function matchApp(raw: string): string {
-  const cleaned = raw.trim().toLowerCase().replace(/['"]/g, '');
-  // Exact match
-  const exactMatch = KNOWN_APPS.find(app => cleaned === app);
-  if (exactMatch) return capitalizeWords(exactMatch);
-
-  // Partial/fuzzy match
-  const partialMatch = cleaned.length>=4 ? KNOWN_APPS.find(app => cleaned === app+' app') : undefined;
-  if (partialMatch) return capitalizeWords(partialMatch);
-
-  // Fall back to what the user said
-  return capitalizeWords(cleaned);
-}
-
-function capitalizeWords(str: string): string {
-  return str.replace(/\b\w/g, char => char.toUpperCase());
+const APP_ALIASES:Record<string,string>={whatsapp:'whatsapp',youtube:'youtube',spotify:'spotify',music:'spotify',maps:'maps','google maps':'maps',instagram:'instagram',gmail:'gmail',chrome:'chrome',phone:'phone','phone dialer':'phone',email:'gmail'};
+function appName(value:string){return APP_ALIASES[value.toLowerCase().trim().replace(/\s+app$/,'')];}
+const OPEN_WHATSAPP=['व्हाट्सएप खोलो','ವಾಟ್ಸಾಪ್ ತೆರೆಯಿರಿ','வாட்ஸ்அப்பைத் திற','వాట్సాప్ తెరవండి','হোয়াটসঅ্যাপ খুলুন','व्हॉट्सअॅप उघडा','વોટ્સએપ ખોલો','വാട്ട്‌സ്ആപ്പ് തുറക്കുക','ਵਟਸਐਪ ਖੋਲ੍ਹੋ'];
+const READ=['स्क्रीन पढ़ो','ಸ್ಕ್ರೀನ್ ಓದಿ','திரையைப் படிக்கவும்','స్క్రీన్ చదవండి','পর্দা পড়ুন','स्क्रीन वाचा','સ્ક્રીન વાંચો','സ്ക്രീൻ വായിക്കുക','ਸਕ੍ਰੀਨ ਪੜ੍ਹੋ'];
+const unknown=():Command=>({action:'UNKNOWN',confidence:0});
+export function parseCommand(transcript:string):Command{
+ if(typeof transcript!=='string'||!transcript.trim()||transcript.length>1000)return unknown();
+ const text=transcript.normalize('NFKC').trim().replace(/^please\s+/i,'').replace(/[.!?]+$/,'').trim();
+ const lower=text.toLowerCase().replace(/\s+/g,' ');
+ if(OPEN_WHATSAPP.includes(lower))return {action:'OPEN_APP',target:'whatsapp',confidence:1};
+ if(READ.includes(lower))return {action:'READ_SCREEN',confidence:1};
+ const exact:Record<string,string>={
+  'back':'BACK','go back':'BACK','go home':'HOME','home screen':'HOME',
+  'scroll down':'SCROLL_DOWN','scroll up':'SCROLL_UP','read screen':'READ_SCREEN','read text':'READ_SCREEN','read this':'READ_SCREEN','read aloud':'READ_SCREEN','read everything':'READ_SCREEN',
+  'help':'EMERGENCY','help me':'EMERGENCY','emergency':'EMERGENCY','emergency help':'EMERGENCY','sos':'EMERGENCY',
+  'what time is it':'TIME','time now':'TIME','volume up':'VOLUME_UP','volume down':'VOLUME_DOWN'
+ };
+ if(Object.hasOwn(exact,lower))return {action:exact[lower],confidence:1};
+ const call=text.match(/^call\s+(\+?[0-9][0-9\s()-]{1,22}[0-9])(?:\s+on\s+phone)?$/i);
+ if(call){const number=call[1].replace(/[\s()-]/g,'');return /^\+?\d{3,15}$/.test(number)?{action:'CALL',target:'phone',contact:number,confidence:1}:unknown();}
+ if(/^call\b/i.test(text))return {action:'CALL',target:'phone',confidence:1};
+ const openSearch=text.match(/^(?:open|launch|start|go to)\s+(.+?)\s+and\s+(?:search|look|find)(?:\s+for)?\s+(.+)$/i);
+ if(openSearch){const target=appName(openSearch[1]);return target&&['youtube','maps','chrome'].includes(target)?{action:'OPEN_AND_SEARCH',target,text:openSearch[2].trim(),confidence:1}:unknown();}
+ const open=text.match(/^(?:open|launch|start|go to)\s+(.+)$/i);
+ if(open){const target=appName(open[1]);return target?{action:'OPEN_APP',target,confidence:1}:unknown();}
+ const search=text.match(/^(?:search|look up|find|google)(?:\s+for)?\s+(.+)$/i);
+ if(search)return {action:'SEARCH',text:search[1].trim(),confidence:1};
+ if(/^(?:click|tap|press|select|hit)\b/i.test(text))return {action:'CLICK_ELEMENT',confidence:1};
+ return unknown();
 }

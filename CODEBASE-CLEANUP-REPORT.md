@@ -103,3 +103,25 @@ The lockfile was pruned by dependency reachability with original resolved versio
 
 ## Remaining release gates
 Security audit, exact-commit application and website builds, emulator, physical device tests and authorised release signing. Production verdict remains blocked.
+
+## Android app cleanup
+Reviewed import statements and dynamic imports across all 48 active app TypeScript/TSX modules, plus entry point, Vite configuration and package scripts. Removed unreferenced UI/mock modules, replaced the old ModeSelector component with its type declaration, and removed legacy AWS source/config after its deployment commands and dependencies were retired. Kept actual MediaPipe Tasks Vision, native Capacitor bridge, Firebase account, IndexedDB and Tesseract OCR. The parser no longer uses a general NLP library for a fallback that could not execute anything, and no longer stores an unnecessary second copy of command transcripts in hook state. Anchored commands avoid accidental actions from negated or embedded text. Added parser unit tests; all changes require exact-commit CI.
+
+- Direct app declarations: 37 → 28 (including dev).
+- App lock package entries: 751 → 707.
+- Dependencies removed: @google/generative-ai, @mediapipe/camera_utils, @mediapipe/face_mesh, @paddleocr/paddleocr-js, compromise, idb-keyval, spotify-web-api-js, tsx, esbuild (esbuild may remain transitive).
+- Removed source/config files: 12; 22233 tracked bytes.
+- `sahayak/aws-blocks/README.md` — retired AWS deployment experiment
+- `sahayak/aws-blocks/index.cdk.ts` — retired AWS deployment experiment
+- `sahayak/aws-blocks/index.ts` — retired AWS deployment experiment
+- `sahayak/cdk.json` — retired AWS deployment experiment
+- `sahayak/src/components/AccessibilityServiceDemo.tsx` — unreachable UI/mock/utility or replaced hook/type
+- `sahayak/src/components/FeatureDiscoveryTour.tsx` — unreachable UI/mock/utility or replaced hook/type
+- `sahayak/src/components/InstallButton.tsx` — unreachable UI/mock/utility or replaced hook/type
+- `sahayak/src/components/Logo.tsx` — unreachable UI/mock/utility or replaced hook/type
+- `sahayak/src/components/ModeSelector.tsx` — unreachable UI/mock/utility or replaced hook/type
+- `sahayak/src/hooks/useLocalAI.ts` — unreachable UI/mock/utility or replaced hook/type
+- `sahayak/src/utils/accessibility.ts` — unreachable UI/mock/utility or replaced hook/type
+- `sahayak/src/utils/config.ts` — unreachable UI/mock/utility or replaced hook/type
+
+No measured app bundle or APK improvement until CI completes. Legacy native research projects remain recoverable and unchanged apart from obsolete APKs.

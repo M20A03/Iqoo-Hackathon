@@ -1,7 +1,7 @@
 // src/utils/storage.ts
 import { openDB, IDBPDatabase } from 'idb';
 
-let db: IDBPDatabase | null = null;
+let dbPromise: Promise<IDBPDatabase> | null = null;
 
 export interface SavedItem {
   id?: number;
@@ -11,9 +11,8 @@ export interface SavedItem {
 }
 
 export async function initDB() {
-  if (db) return db;
-  
-  db = await openDB('SahayakDB', 2, {
+  if (dbPromise) return dbPromise;
+  dbPromise = openDB('SahayakDB', 2, {
     upgrade(upgradeDb, _oldVersion, _newVersion) {
       if (!upgradeDb.objectStoreNames.contains('items')) {
         const store = upgradeDb.createObjectStore('items', { 
@@ -27,9 +26,8 @@ export async function initDB() {
         upgradeDb.createObjectStore('settings', { keyPath: 'key' });
       }
     }
-  });
-  
-  return db;
+  }).catch(error => { dbPromise = null; throw error; });
+  return dbPromise;
 }
 
 export async function saveItem(item: Omit<SavedItem, 'id'>) {
