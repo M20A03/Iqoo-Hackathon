@@ -12,7 +12,7 @@ A multimodal Android accessibility research project originally developed for the
 ## Build and verification
 - App source: `sahayak/`. Website: `website/` (root website copy retained).
 - From sahayak: `npm ci`, `npm run build`.
-- Android: Node 22, JDK 17, Android SDK 36, Gradle wrapper. Run `PULSEEDGE_NATIVE_BUILD=1 npm run build`, `npx cap sync android`, then `cd android && bash gradlew assembleDebug`.
+- Android: Node 22, JDK 21, Android SDK 36, Gradle wrapper. Run `PULSEEDGE_NATIVE_BUILD=1 npm run build`, `npx cap sync android`, then `cd android && bash gradlew assembleDebug`.
 - [Android workflow](https://github.com/M20A03/Iqoo-Hackathon/actions/workflows/pulseedge-android.yml)
 - [Browser regression workflow](https://github.com/M20A03/Iqoo-Hackathon/actions/workflows/pulseedge-web-smoke.yml)
 - [Engineering status and limitations](V5-ENGINEERING.md)

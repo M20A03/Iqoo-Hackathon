@@ -18,6 +18,9 @@ At commit 0ca628f, browser regression passed on desktop and mobile; Android SDK 
 | P2 | Notification scheduling and OCR expansion | Not implemented |
 | P2 | Dependency vulnerability audit and benchmarks | Not completed |
 
+## Subsequent CI findings
+The rate-limit retry baseline reached Java compilation and failed on `invalid source release: 21`; CI now uses JDK 21. The first v5 browser and Android web compile jobs failed on a planner JSX typo; the typo has been corrected and both pipelines require a fresh pass.
+
 ## Scope of RC1
 Native permission-based speech recognition and text-to-speech, existing dialer bridge, Android accessibility settings shortcut, stop audio integration, command shortcuts, editable text reading desk, custom local phrase board, local task planner, theme preferences for workspace shell, lazy loading nine heavy pages, and expanded browser tests. No full-device interaction or clinical claims. Existing lockfile retained; no blanket dependency upgrades.
 
