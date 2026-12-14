@@ -112,33 +112,24 @@ export function FamilyHealthVault() {
   const [newAge, setNewAge] = useState('');
   const [newBloodGroup, setNewBloodGroup] = useState('B+');
   const [newConditions, setNewConditions] = useState('');
+  const [newGender,setNewGender] = useState('Not specified');
 
   const activeMember = familyMembers.find((m) => m.id === activeMemberId) || familyMembers[0];
 
   const handleAddMember = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName.trim()) return;
+    if (!newName.trim() || !/^\d+$/.test(newAge) || Number(newAge)<0 || Number(newAge)>120) return;
 
     const newMember: FamilyMember = {
       id: `mem-${Date.now()}`,
       name: newName,
       relation: newRelation,
-      age: parseInt(newAge) || 45,
-      gender: 'Male',
+      age: Number(newAge),
+      gender: newGender,
       bloodGroup: newBloodGroup,
       chronicConditions: newConditions ? newConditions.split(',').map((s) => s.trim()) : ['None'],
       allergies: ['None'],
-      records: [
-        {
-          id: `rec-${Date.now()}`,
-          date: 'Today',
-          type: 'vitals',
-          title: 'Initial Health Checkup Baseline',
-          summary: 'Baseline established in Sahayak Offline Health Vault.',
-          severity: 'normal',
-          vitals: { bpm: 72, spo2: 98 },
-        },
-      ],
+      records: [],
     };
 
     setFamilyMembers([...familyMembers, newMember]);
@@ -160,6 +151,7 @@ export function FamilyHealthVault() {
 
   return (
     <div className="flex flex-col gap-5 w-full bg-white/90 border border-slate-200 rounded-3xl p-6 shadow-md backdrop-blur-xl animate-in fade-in duration-300">
+      <p role="note" className="text-sm bg-amber-50 border border-amber-200 p-3 rounded-xl">Demo records are fictional. New profiles have no invented vital readings. This session is not a secure medical record system.</p>
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-3">
@@ -169,9 +161,9 @@ export function FamilyHealthVault() {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
-                100% Offline &bull; ABHA Ready
+                Session-only prototype
               </span>
-              <span className="text-[10px] font-mono text-slate-400">Zero Cloud Leakage</span>
+              <span className="text-[10px] font-mono text-slate-400">Example profiles</span>
             </div>
             <h2 className="text-xl font-black text-slate-900 font-display mt-0.5">
               Family Health Record Vault &amp; Medical ID
@@ -336,6 +328,8 @@ export function FamilyHealthVault() {
             <h3 className="text-lg font-black font-display text-slate-900">Add Family Member to Health Vault</h3>
 
             <form onSubmit={handleAddMember} className="space-y-3 text-xs">
+              <label className="block font-bold">Gender <select value={newGender} onChange={e=>setNewGender(e.target.value)} className="block border rounded-lg p-2 w-full"><option>Not specified</option><option>Female</option><option>Male</option><option>Other</option></select></label>
+              <p className="text-slate-500">Use fictional information for this session-only demo. Age must be between 0 and 120.</p>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Full Name</label>
                 <input
@@ -434,9 +428,9 @@ export function FamilyHealthVault() {
             <div className="p-3 bg-sky-100 text-sky-700 rounded-2xl inline-block mx-auto">
               <QrCode className="h-8 w-8" />
             </div>
-            <h3 className="text-lg font-black font-display text-slate-900">Doctor Offline QR Code</h3>
+            <h3 className="text-lg font-black font-display text-slate-900">Demo QR preview</h3>
             <p className="text-xs text-slate-600">
-              Any Primary Health Centre doctor can scan this encrypted payload to inspect {activeMember.name}’s vitals and health history without internet.
+              Illustrative QR pattern only. No health data is transferred.
             </p>
 
             <div className="p-4 bg-slate-950 rounded-2xl flex flex-col items-center justify-center gap-2 border border-slate-800">

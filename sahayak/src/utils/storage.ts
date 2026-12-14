@@ -39,11 +39,8 @@ export async function saveItem(item: Omit<SavedItem, 'id'>) {
   const id = await store.add(item);
   await tx.done;
 
-  // Super Clipboard: Notify other windows (Caregiver HUD)
-  localStorage.setItem('sahayak_super_clipboard', JSON.stringify({
-    timestamp: Date.now(),
-    lastAction: item.content
-  }));
+  // Only broadcast non-sensitive metadata; never mirror medical text by default.
+  try { localStorage.setItem('sahayak_super_clipboard', JSON.stringify({timestamp: Date.now(),lastAction: item.type})); } catch { /* storage event is optional */ }
 
   return id;
 }

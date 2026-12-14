@@ -32,6 +32,12 @@ export function parseCommand(transcript: string): Command {
   if (!transcript.trim()) return { action: 'UNKNOWN', confidence: 0 };
   const doc = nlp(transcript);
   const lower = transcript.toLowerCase().trim();
+  const openExamples=['व्हाट्सएप खोलो','ವಾಟ್ಸಾಪ್ ತೆರೆಯಿರಿ','வாட்ஸ்அப்பைத் திற','వాట్సాప్ తెరవండి','হোয়াটসঅ্যাপ খুলুন','व्हॉट्सअॅप उघडा','વોટ્સએપ ખોલો','വാട്ട്‌സ്ആപ്പ് തുറക്കുക','ਵਟਸਐਪ ਖੋਲ੍ਹੋ'];
+  const readExamples=['स्क्रीन पढ़ो','ಸ್ಕ್ರೀನ್ ಓದಿ','திரையைப் படிக்கவும்','స్క్రీన్ చదవండి','পর্দা পড়ুন','स्क्रीन वाचा','સ્ક્રીન વાંચો','സ്ക്രീൻ വായിക്കുക','ਸਕ੍ਰੀਨ ਪੜ੍ਹੋ'];
+  if(openExamples.includes(lower))return {action:'OPEN_APP',target:'whatsapp',confidence:0.95};
+  if(readExamples.includes(lower))return {action:'READ_SCREEN',confidence:0.95};
+  if(/^(what time is it|time now)[?]?$/.test(lower))return {action:'TIME',confidence:0.95};
+
 
   // ── 1. NAVIGATION (highest priority, short phrases) ──
   if (/^(?:go\s+back|back)[.!]?$/.test(lower)) {

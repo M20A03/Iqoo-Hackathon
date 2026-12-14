@@ -12,7 +12,6 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { executeDeepLink } from '../utils/deepLinks';
-import confetti from 'canvas-confetti';
 
 interface AppAction {
   id: string;
@@ -65,7 +64,7 @@ const APPS_ECOSYSTEM: AppAction[] = [
     sampleCommand: '"Call Doctor on Phone"',
     action: 'OPEN_APP',
     target: 'phone',
-    param: '108',
+    param: '',
   },
   {
     id: 'maps',
@@ -106,14 +105,14 @@ const APPS_ECOSYSTEM: AppAction[] = [
   },
 ];
 
-export function UniversalAppLauncher() {
+export function UniversalAppLauncher({onOpenCamera}:{onOpenCamera:()=>void}) {
   const [lastLaunched, setLastLaunched] = useState<string | null>(null);
+  const [launchStatus, setLaunchStatus] = useState('');
 
   const handleLaunch = async (app: AppAction) => {
     setLastLaunched(app.name);
-    confetti({ particleCount: 20, spread: 40, origin: { y: 0.85 } });
-    await executeDeepLink(app.action, app.target, app.param);
-    setTimeout(() => setLastLaunched(null), 3000);
+    if(app.target==='camera'){onOpenCamera();setLaunchStatus('Opened the in-app scanner.');return;}
+    setLaunchStatus(await executeDeepLink(app.action,app.target,app.param));
   };
 
   return (
@@ -129,16 +128,17 @@ export function UniversalAppLauncher() {
               Universal App Control
             </h2>
             <p className="text-[11px] text-slate-500 font-medium truncate">
-              Hands-Free automation for <b>ALL</b> phone apps
+              Supported app shortcuts and web fallbacks
             </p>
           </div>
         </div>
 
         <span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-sky-800 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">
-          Zero-Touch
+          App shortcuts
         </span>
       </div>
 
+      {launchStatus && <p role="status" className="text-sm rounded-xl bg-slate-100 p-3">{launchStatus}</p>}
       {/* Stack of Universal App Triggers */}
       <div className="flex flex-col gap-2.5 w-full">
         {APPS_ECOSYSTEM.map((app) => {
@@ -175,7 +175,7 @@ export function UniversalAppLauncher() {
                   title={`Launch ${app.name}`}
                 >
                   {isCurrent ? <CheckCircle2 size={13} className="shrink-0" /> : <Play size={13} className="shrink-0" />}
-                  <span className="text-[11px] font-black">{isCurrent ? 'Launched' : 'Launch'}</span>
+                  <span className="text-[11px] font-black">{isCurrent ? 'Requested' : 'Launch'}</span>
                 </button>
               </div>
 
@@ -190,9 +190,9 @@ export function UniversalAppLauncher() {
       <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-500">
         <span className="flex items-center gap-1 min-w-0 truncate">
           <ExternalLink size={12} className="text-sky-600 shrink-0" />
-          <span className="truncate">Android Accessibility &amp; Deep Link Engine</span>
+          <span className="truncate">Device launcher &amp; browser links</span>
         </span>
-        <span className="font-mono font-bold text-slate-700 shrink-0 ml-2">100% Native</span>
+        <span className="font-mono font-bold text-slate-700 shrink-0 ml-2">Device dependent</span>
       </div>
     </div>
   );

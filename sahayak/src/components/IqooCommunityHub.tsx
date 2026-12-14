@@ -6,7 +6,6 @@ import {
   HeartPulse,
   Smartphone,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 
 export function IqooCommunityHub() {
   const [activeCommunityTab, setActiveCommunityTab] = useState<'gaming' | 'lifestyle' | 'fitness'>('gaming');
@@ -25,7 +24,7 @@ export function IqooCommunityHub() {
   const simulateClutchMoment = () => {
     setEsportsPulse(142);
     setTiltStressIndex(84);
-    confetti({ particleCount: 30, spread: 50, origin: { y: 0.75 }, colors: ['#f59e0b', '#ef4444'] });
+
     setTimeout(() => {
       setEsportsPulse(118);
       setTiltStressIndex(54);
@@ -36,11 +35,11 @@ export function IqooCommunityHub() {
     switch (type) {
       case 'smile':
         setLifestyleGesture('😃 Smile Detected: Answered incoming phone call hands-free while cooking!');
-        confetti({ particleCount: 25, spread: 45, origin: { y: 0.8 } });
+
         break;
       case 'puff':
         setLifestyleGesture('💨 Breath Puff: Skipped Spotify workout track without touching screen!');
-        confetti({ particleCount: 25, spread: 45, origin: { y: 0.8 }, colors: ['#10b981', '#0ea5e9'] });
+
         break;
       case 'wink':
         setLifestyleGesture('😉 Wink: Scrolled to next recipe step / Instagram reel!');
@@ -229,7 +228,7 @@ export function IqooCommunityHub() {
           <button
             onClick={() => {
               setRecoveryScore(94);
-              confetti({ particleCount: 30, spread: 50, origin: { y: 0.8 }, colors: ['#10b981', '#06b6d4'] });
+
             }}
             className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-white font-black text-xs uppercase tracking-wider shadow-md hover:from-emerald-600 hover:to-cyan-600 transition-all"
           >

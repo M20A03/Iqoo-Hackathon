@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Stethoscope, Sparkles, Check, Globe, HeartPulse, User, X } from 'lucide-react';
 import { SUPPORTED_INDIAN_LANGUAGES, SupportedLangCode } from '../utils/languageDict';
-import confetti from 'canvas-confetti';
 
 interface HumanOnboardingWizardProps {
   onComplete: (config: {
@@ -19,7 +18,7 @@ export function HumanOnboardingWizard({ onComplete, onClose }: HumanOnboardingWi
   const [seniorMode, setSeniorMode] = useState(false);
 
   const handleFinish = () => {
-    confetti({ particleCount: 45, spread: 60, origin: { y: 0.75 } });
+
     onComplete({
       lang: selectedLang,
       primaryMode: selectedIntent,

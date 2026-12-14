@@ -9,7 +9,6 @@ import {
   Send,
 } from 'lucide-react';
 import { SUPPORTED_INDIAN_LANGUAGES, SupportedLangCode } from '../utils/languageDict';
-import confetti from 'canvas-confetti';
 
 interface Message {
   id: string;
@@ -24,7 +23,7 @@ interface Message {
 
 const WELCOME_MESSAGES: Record<SupportedLangCode, { text: string; steps: string[]; inputPlaceholder: string }> = {
   en: {
-    text: 'Hello! I am "Suno Sahayak" — your personal multilingual health companion. You can ask me about any symptoms, generic medicines, or clinical triage in English.',
+    text: 'Hello! I am "Suno Sahayak" — a multilingual educational prototype. It cannot diagnose symptoms or recommend treatment.',
     steps: [
       '🗣️ Tap the microphone to speak your question',
       '⚡ Or tap any common quick query chip above',
@@ -506,7 +505,7 @@ export function SunoSahayakAssistant({ currentLang = 'hi', onLanguageChange }: S
     };
     setMessages((prev) => [...prev, userMsg, botMsg]);
     speakMessage(`${q.response}. ${q.steps.join('. ')}`);
-    confetti({ particleCount: 20, spread: 45, origin: { y: 0.8 } });
+
   };
 
   const handleCustomSend = (e: React.FormEvent) => {

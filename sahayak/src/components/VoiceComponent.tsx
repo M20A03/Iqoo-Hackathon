@@ -21,8 +21,9 @@ const LANGUAGE_EXAMPLES: Record<SupportedLangCode, string[]> = {
 };
 
 export function VoiceComponent({ onCommandParsed }: VoiceComponentProps) {
+  const [typed, setTyped] = useState('');
   const [selectedLang, setSelectedLang] = useState<SupportedLangCode>('en');
-  const { isListening, transcript, error, startListening, resetTranscript } = useSpeechRecognition(selectedLang);
+  const { isListening, transcript, error, startListening, stopListening, resetTranscript } = useSpeechRecognition(selectedLang);
 
   useEffect(() => {
     if (transcript && !isListening) {
@@ -44,7 +45,7 @@ export function VoiceComponent({ onCommandParsed }: VoiceComponentProps) {
               Multilingual Voice Control
             </h2>
             <p className="text-[11px] font-bold text-sky-700">
-              10 Indian Regional Languages Supported
+              10 recognition languages · local command examples
             </p>
           </div>
         </div>
@@ -108,14 +109,13 @@ export function VoiceComponent({ onCommandParsed }: VoiceComponentProps) {
 
       {/* Primary Voice Mic Button */}
       <button
-        onClick={startListening}
-        disabled={isListening}
+        onClick={isListening ? stopListening : startListening}
         className={`w-full py-8 flex flex-col items-center justify-center gap-3 rounded-2xl font-black text-lg shadow-md transition-all active:scale-95 ${
           isListening 
             ? 'bg-rose-50 text-rose-600 border-2 border-rose-300 cursor-not-allowed'
             : 'bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white shadow-sky-500/20'
         }`}
-        aria-label={isListening ? "Listening..." : "Activate voice control"}
+        aria-label={isListening ? "Stop listening" : "Activate voice control"}
       >
         <div className={`p-3.5 rounded-full ${isListening ? 'bg-rose-100' : 'bg-white/20'}`}>
           {isListening ? (
@@ -129,6 +129,12 @@ export function VoiceComponent({ onCommandParsed }: VoiceComponentProps) {
         </span>
       </button>
       
+      <form onSubmit={e=>{e.preventDefault();if(typed.trim()){onCommandParsed(typed.trim());setTyped('');}}} className="flex flex-col gap-2">
+        <label htmlFor="typed-command" className="text-sm font-bold">Type a command instead</label>
+        <input id="typed-command" value={typed} onChange={e=>setTyped(e.target.value)} placeholder="Read screen, scroll down, open YouTube…" className="rounded-xl border border-slate-300 p-3" />
+        <button disabled={!typed.trim()} className="rounded-xl bg-slate-900 text-white font-bold px-4 py-2">Run command</button>
+        <p className="text-xs text-slate-500">Speech availability depends on your device/browser; typed commands work without the microphone.</p>
+      </form>
       {error && (
         <div className="text-rose-700 text-xs text-center font-bold p-3 bg-rose-50 rounded-xl border border-rose-200" role="alert">
           {error}

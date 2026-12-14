@@ -8,14 +8,15 @@ interface SwitchControlProps {
 
 const COMMANDS = [
   { id: 0, label: 'Read Screen', command: 'read text' },
-  { id: 1, label: 'Clear History', command: 'clear history' },
-  { id: 2, label: 'What time is it?', command: 'what time is it' },
+  { id: 1, label: 'Scroll Down', command: 'scroll down' },
+  { id: 2, label: 'Scroll Up', command: 'scroll up' },
   { id: 3, label: 'Emergency Help', command: 'help' }
 ];
 
 export function SwitchControl({ isActive, onCommand }: SwitchControlProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [activeItem, setActiveItem] = useState(0);
+  const [speed, setSpeed] = useState(1500);
 
   // Auto-scan items
   useEffect(() => {
@@ -23,16 +24,16 @@ export function SwitchControl({ isActive, onCommand }: SwitchControlProps) {
     if (isActive && isScanning) {
       interval = setInterval(() => {
         setActiveItem(prev => (prev + 1) % COMMANDS.length);
-      }, 1500);
+      }, speed);
     }
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isActive, isScanning]);
+  }, [isActive, isScanning, speed]);
 
   // Handle Switch Press (Space or Enter)
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (!isActive || !isScanning) return;
+    if (!isActive || !isScanning || e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement) return;
     
     if (e.code === 'Space' || e.code === 'Enter') {
       e.preventDefault();
@@ -77,7 +78,7 @@ export function SwitchControl({ isActive, onCommand }: SwitchControlProps) {
       <div className="w-full bg-slate-50 rounded-2xl border border-slate-200 p-3.5 shadow-inner">
         <div className="grid grid-cols-2 gap-2.5">
           {COMMANDS.map(item => (
-            <div 
+            <button type="button" onClick={()=>onCommand(item.command)} aria-pressed={isScanning && activeItem===item.id}
               key={item.id}
               className={`p-4 rounded-xl flex items-center justify-center text-xs font-bold transition-all border ${
                 isScanning && activeItem === item.id 
@@ -86,7 +87,7 @@ export function SwitchControl({ isActive, onCommand }: SwitchControlProps) {
               }`}
             >
               {item.label}
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -94,8 +95,10 @@ export function SwitchControl({ isActive, onCommand }: SwitchControlProps) {
       <div className="bg-slate-50/80 p-3.5 rounded-2xl flex flex-col gap-2 border border-slate-200 text-xs">
         <div className="flex justify-between items-center border-b border-slate-200 pb-1.5">
           <span className="text-slate-500 font-medium">Scan Dwell Speed</span>
-          <span className="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">1.5s</span>
+          <span className="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">{(speed/1000).toFixed(1)}s</span>
         </div>
+        <input aria-label="Scan dwell speed" type="range" min={800} max={4000} step={100} value={speed} onChange={e=>setSpeed(Number(e.target.value))} />
+        <button className="rounded-xl bg-indigo-600 text-white p-2 font-bold" onClick={()=>onCommand(COMMANDS[activeItem].command)} disabled={!isScanning}>Select highlighted action</button>
         <div className="flex justify-between items-center">
           <span className="text-slate-500 font-medium">Switch Trigger</span>
           <span className="font-bold text-slate-800">Space / Enter / BT Pedal</span>

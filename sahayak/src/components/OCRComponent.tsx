@@ -2,7 +2,6 @@ import { useState, useRef } from 'react';
 import Tesseract from 'tesseract.js';
 import { checkMedicationSafety } from '../utils/safetyEngine';
 import { Pill, ShieldAlert, Volume2, Search, AlertTriangle } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { SUPPORTED_INDIAN_LANGUAGES, SupportedLangCode } from '../utils/languageDict';
 import { INDIAN_DRUGS_DATABASE, IndianDrugInfo, searchIndianDrugs } from '../utils/indianDrugsDatabase';
 
@@ -108,7 +107,7 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
 
       if (matched) {
         setSelectedDrug(matched);
-        confetti({ particleCount: 35, spread: 60, origin: { y: 0.8 } });
+
       }
     } catch (err: any) {
       console.error('OCR Error:', err);

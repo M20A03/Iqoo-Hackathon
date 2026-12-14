@@ -12,7 +12,6 @@ import {
   Bot,
 } from 'lucide-react';
 import { ControlMode } from './ModeSelector';
-import confetti from 'canvas-confetti';
 
 interface FeatureDiscoveryTourProps {
   onSelectFeature: (mode: ControlMode) => void;
@@ -121,7 +120,7 @@ export function FeatureDiscoveryTour({ onSelectFeature, onClose }: FeatureDiscov
     : TOUR_ITEMS.filter((item) => item.category === selectedCategory);
 
   const handleLaunch = (mode: ControlMode) => {
-    confetti({ particleCount: 35, spread: 55, origin: { y: 0.75 } });
+
     onSelectFeature(mode);
     onClose();
   };

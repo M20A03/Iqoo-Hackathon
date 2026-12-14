@@ -78,3 +78,11 @@ button, input, select, textarea {
 .animate-pulse-soft {
   animation: pulse-soft 2.4s ease-in-out infinite;
 }
+
+/* Accessible workspace preferences */
+:focus-visible{outline:3px solid #0369a1;outline-offset:3px}
+.large-controls{font-size:18px;--touch-target:58px}
+.large-controls .app-container button,.large-controls .app-container label{font-size:1rem!important;line-height:1.45!important}
+.large-controls .app-container p{font-size:1rem!important;line-height:1.65!important}
+input[type=checkbox]{min-height:0;accent-color:#0369a1;width:22px;height:22px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important;scroll-behavior:auto!important}}

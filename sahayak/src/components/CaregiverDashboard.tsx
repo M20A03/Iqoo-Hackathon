@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { getAllItems, SavedItem, saveItem } from '../utils/storage';
 import { INDIAN_DRUGS_DATABASE, IndianDrugInfo } from '../utils/indianDrugsDatabase';
-import confetti from 'canvas-confetti';
 
 export function CaregiverDashboard() {
   const [logs, setLogs] = useState<SavedItem[]>([]);
@@ -23,7 +22,7 @@ export function CaregiverDashboard() {
   const [qrPayloadInput, setQrPayloadInput] = useState('');
   const [qrParsedData, setQrParsedData] = useState<any>(null);
   const [selectedMed, setSelectedMed] = useState<IndianDrugInfo>(INDIAN_DRUGS_DATABASE[0]);
-  const [prescriptionNote, setPrescriptionNote] = useState('Take 1 tablet after meals (Morning & Night).');
+  const [prescriptionNote, setPrescriptionNote] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Live or QR-Decoded Telemetry
@@ -63,36 +62,15 @@ export function CaregiverDashboard() {
     try {
       const decoded = JSON.parse(atob(qrPayloadInput.trim()));
       setQrParsedData(decoded);
-      confetti({ particleCount: 35, spread: 50, origin: { y: 0.75 } });
+
     } catch (e) {
       alert('Invalid or corrupted QR telemetry payload.');
     }
   };
 
   const handlePushPrescription = async () => {
-    const payload = {
-      type: 'prescription',
-      medicine: selectedMed.brandName,
-      genericSalt: selectedMed.genericSalt,
-      dosage: prescriptionNote,
-      janAushadhiPrice: selectedMed.janAushadhiPrice,
-      timestamp: Date.now(),
-    };
-
-    localStorage.setItem(
-      'sahayak_super_clipboard',
-      JSON.stringify({ timestamp: Date.now(), lastAction: 'Push Prescription', payload })
-    );
-
-    await saveItem({
-      type: 'prescription',
-      content: `Prescribed ${selectedMed.brandName} (${selectedMed.genericSalt}) - ₹${selectedMed.janAushadhiPrice} Jan Aushadhi generic. Instructions: ${prescriptionNote}`,
-      timestamp: Date.now(),
-    });
-
-    loadLogs();
-    confetti({ particleCount: 30, spread: 50, origin: { y: 0.8 }, colors: ['#0ea5e9', '#10b981'] });
-    alert(`Pushed ${selectedMed.brandName} prescription to patient's device via Super Clipboard!`);
+    if (!selectedMed || !prescriptionNote.trim()) return;
+    alert('Demo only. No prescription or patient data has been transmitted.');
   };
 
   return (
@@ -106,7 +84,7 @@ export function CaregiverDashboard() {
             </span>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 font-display">
-                OriginOS Doctor & Caregiver Station
+                Caregiver Station (prototype)
               </h1>
               <p className="text-slate-500 text-xs mt-0.5 flex items-center gap-1.5 font-medium">
                 <Clock size={12} className="text-sky-600" /> Air-Gapped Telemetry &bull; CDSS Triage Review
@@ -239,7 +217,7 @@ export function CaregiverDashboard() {
             <div className="flex items-center gap-2 border-b pb-2">
               <Pill className="text-sky-600" size={18} />
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                50+ NLEM Generic Prescription Push
+                Medication note demonstration
               </h3>
             </div>
 
@@ -263,7 +241,7 @@ export function CaregiverDashboard() {
               </div>
 
               <div>
-                <label className="text-[10px] font-bold uppercase text-slate-400">Doctor Dosage Instructions:</label>
+                <label className="text-[10px] font-bold uppercase text-slate-400">Example note (not medical advice):</label>
                 <input
                   type="text"
                   value={prescriptionNote}
@@ -276,7 +254,7 @@ export function CaregiverDashboard() {
                 onClick={handlePushPrescription}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-xs uppercase tracking-wider hover:from-sky-600 hover:to-cyan-600 transition-all shadow-md flex items-center justify-center gap-2 active:scale-95"
               >
-                <Clipboard size={14} /> Push to Patient Clipboard
+                <Clipboard size={14} /> Preview demo action
               </button>
             </div>
           </div>

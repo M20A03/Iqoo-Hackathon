@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { LogOut, LogIn, User as UserIcon, X, Smartphone, Globe } from 'lucide-react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 
@@ -38,7 +38,7 @@ import { useSilentSpeech } from './hooks/useSilentSpeech';
 // Utils
 import { AIResponse as LocalAIResponse } from './utils/localAI';
 import { executeDeepLink } from './utils/deepLinks';
-import { saveItem } from './utils/storage';
+import { saveItem, getSetting, setSetting } from './utils/storage';
 
 function App() {
   const [currentMode, setCurrentMode] = useState<ControlMode>('diagnostics');
@@ -50,7 +50,11 @@ function App() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showEmergencySos, setShowEmergencySos] = useState(false);
   const [showDiscoveryTour, setShowDiscoveryTour] = useState(false);
-  const [appLanguage, setAppLanguage] = useState<SupportedLangCode>('hi');
+  const [appLanguage, setAppLanguage] = useState<SupportedLangCode>('en');
+  const [online, setOnline] = useState(navigator.onLine);
+  const [settingsReady, setSettingsReady] = useState(false);
+  const [rememberHistory, setRememberHistory] = useState(false);
+  const lastCommand = useRef({ text: '', at: 0 });
   const [seniorMode, setSeniorMode] = useState(false);
   
   // History refresh trigger
@@ -63,33 +67,36 @@ function App() {
 
   // --- Process Voice / Switch / Eye Command ---
   const handleCommand = useCallback(async (transcript: string) => {
-    if (!transcript.trim()) return;
-    const result = await processVoiceCommand(transcript, ocrText);
-    if (result.type === 'EMERGENCY') { setShowEmergencySos(true); setLatestCommand(null); return; }
-    setLatestCommand(result);
-
-    // Save to local offline storage (IndexedDB)
+    const text = transcript.trim();
+    if (!text) return;
+    const now = Date.now();
+    if (lastCommand.current.text === text.toLowerCase() && now - lastCommand.current.at < 1100) return;
+    lastCommand.current = {text:text.toLowerCase(),at:now};
     try {
-      await saveItem({
-        type: 'command',
-        content: `Heard: "${transcript}" -> ${result.response}`,
-        timestamp: Date.now()
-      });
-      setRefreshHistory(prev => prev + 1);
-    } catch (e) {
-      console.warn("Storage warning:", e);
+      const result = await processVoiceCommand(text, ocrText);
+      if (result.type === 'EMERGENCY') { setShowEmergencySos(true); setLatestCommand(null); return; }
+      let response: string;
+      if (result.type === 'READ_SCREEN') {
+        response = ocrText || document.querySelector('main')?.textContent?.trim().slice(0,1200) || 'No readable content available.';
+        speakText(response, appLanguage);
+      } else if (result.type === 'UNKNOWN' || result.type === 'NLP_PARSED') {
+        response = result.response;
+      } else {
+        response = await executeDeepLink(result.type, result.command?.target, result.command?.text ?? result.command?.contact);
+      }
+      setLatestCommand({...result,response,logs:[response]});
+      if(rememberHistory){
+        try { await saveItem({type:'command',content:'Command: '+result.type,timestamp:Date.now()});setRefreshHistory(v=>v+1); }
+        catch { console.warn('Local history unavailable'); }
+      }
+    } catch {
+      setLatestCommand({type:'ERROR',response:'Action unavailable. Please try again or use a manual control.',command:{action:'ERROR',confidence:0},logs:['Action failed.']});
     }
-
-    // Direct execution of system/browser/app intents
-    if (result.type) {
-      await executeDeepLink(result.type, result.command?.target, result.command?.text ?? result.command?.contact).catch(() => console.warn('Action unavailable'));
-    }
-  }, [ocrText, processVoiceCommand]);
+  }, [ocrText, processVoiceCommand, appLanguage, rememberHistory]);
 
   // --- Silent Speech (Breath/Click) ---
   const handleSilentSpeech = useCallback((type: string) => {
     if (type === 'BREATH_CLICK') {
-      speakText("Breath trigger detected.");
       handleCommand('read screen');
     }
   }, [handleCommand]);
@@ -164,7 +171,7 @@ function App() {
           {/* Setup / Guided Wizard */}
           <button
             onClick={() => setShowOnboarding(true)}
-            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-full text-xs font-bold border border-sky-200"
+            className="flex items-center gap-1 px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-full text-xs font-bold border border-sky-200"
           >
             <span>❓</span>
             <span>Guide</span>
@@ -211,7 +218,7 @@ function App() {
                 <UserIcon size={16} className="text-slate-600 ml-1" />
               )}
               <span className="text-xs font-bold text-slate-700">{user.displayName ? user.displayName.split(' ')[0] : 'User'}</span>
-              <button onClick={() => signOut(auth)} className="text-slate-400 hover:text-rose-500 ml-1">
+              <button aria-label="Sign out" onClick={() => void signOut(auth).catch(()=>{})} className="text-slate-400 hover:text-rose-500 ml-1">
                 <LogOut size={14} />
               </button>
             </div>
@@ -245,11 +252,15 @@ function App() {
       )}
 
       <section className="rounded-3xl bg-slate-950 text-white p-6 shadow-lg">
-        <span className="text-xs font-bold text-sky-300 uppercase tracking-widest">PulseEdge OS · Version 2</span>
+        <div className="flex flex-wrap justify-between gap-2"><span className="text-xs font-bold text-sky-300 uppercase tracking-widest">PulseEdge OS · Version 3</span><span role="status" className="text-xs font-medium text-slate-200">{online ? "Online · guest access" : "Offline · local features"}</span></div>
         <h1 className="text-2xl font-black mt-2">Your accessibility workspace</h1>
         <p className="text-sm text-slate-300 mt-2">Sign-in is optional. Choose a control mode below. Medical readings are educational simulations, not patient measurements.</p>
         <div className="flex flex-wrap gap-2 mt-4"><button className="rounded-xl bg-sky-500 text-slate-950 font-bold px-4 py-3" onClick={() => setCurrentMode('face')}>Face control</button><button className="rounded-xl border border-slate-600 px-4 py-3" onClick={() => setCurrentMode('voice')}>Voice control</button><button className="rounded-xl border border-slate-600 px-4 py-3" onClick={() => setCurrentMode('switch')}>Switch control</button></div>
       </section>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200 p-3">
+        <span className="text-xs text-slate-600">Privacy: command history is off by default. Only command types are saved when enabled.</span>
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={rememberHistory} onChange={e=>setRememberHistory(e.target.checked)} /> Save command history</label>
+      </div>
       {/* Control Mode Selection */}
       <ModeSelector currentMode={currentMode} onModeChange={setCurrentMode} />
 
@@ -337,7 +348,7 @@ function App() {
           />
 
           {/* Universal Android Hands-Free App Control Hub */}
-          <UniversalAppLauncher />
+          <UniversalAppLauncher onOpenCamera={() => setCurrentMode("pharma")} />
 
           {/* Q&A Help Desk */}
           <HelpDesk user={user} onSignIn={() => setIsAuthOpen(true)} />
@@ -362,7 +373,7 @@ function App() {
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Local controls · optional network features
           </span>
           <span className="flex items-center gap-1 text-sky-700">
-            <Smartphone size={12} /> OriginOS Office Kit Ready
+            <Smartphone size={12} /> OriginOS prototype
           </span>
           <span className="flex items-center gap-1 text-slate-600">
              <Globe size={12} /> Accessibility controls
@@ -372,7 +383,7 @@ function App() {
       </footer>
 
       {/* Admin/Judge Demo Floating Toggles */}
-      <div className="fixed bottom-6 left-6 flex flex-col gap-2 z-40">
+      <div className="flex flex-col gap-2 items-start">
          <button
            onClick={() => setIsDemoMode(!isDemoMode)}
            className={`px-3.5 py-2 rounded-2xl border font-black text-[10px] uppercase tracking-wider shadow-lg backdrop-blur-md transition-all ${
