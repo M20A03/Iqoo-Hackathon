@@ -26,7 +26,6 @@ import com.getcapacitor.annotation.PermissionCallback;
 public class PulseEdgeDevicePlugin extends Plugin {
  private final Handler handler = new Handler(Looper.getMainLooper());
  private final Runnable recognitionTimeout = () -> finishRecognition(null, "Speech recognition timed out. Try again or type.");
- private final Runnable speechInitTimeout = () -> { stopSpeechInternal(); if (tts != null && !ttsReady) { tts.shutdown(); tts = null; } };
  private int ttsGeneration = 0;
  private SpeechRecognizer recognizer;
  private PluginCall recognitionCall;
@@ -35,6 +34,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
  private boolean ttsReady = false;
  private PluginCall pendingSpeech;
  private boolean paused = false;
+ private final Runnable speechInitTimeout = () -> { stopSpeechInternal(); if (tts != null && !ttsReady) { ttsGeneration++; tts.shutdown(); tts = null; } };
  private JSObject result(String key, boolean value) { JSObject r = new JSObject(); r.put(key, value); return r; }
  @PluginMethod public void dial(PluginCall call) {
   String number = call.getString("number", "");
