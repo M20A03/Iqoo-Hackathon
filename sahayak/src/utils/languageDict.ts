@@ -17,6 +17,19 @@ export const SUPPORTED_INDIAN_LANGUAGES: Record<string, LanguageConfig> = {
   gu: { code: 'gu', name: 'Gujarati', nativeName: 'ગુજરાતી', speechCode: 'gu-IN', flag: '🇮🇳' },
   ml: { code: 'ml', name: 'Malayalam', nativeName: 'മലയാളം', speechCode: 'ml-IN', flag: '🇮🇳' },
   pa: { code: 'pa', name: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ', speechCode: 'pa-IN', flag: '🇮🇳' },
+  as: {"code":"as","name":"Assamese","nativeName":"অসমীয়া","speechCode":"as-IN","flag":"🇮🇳"},
+  brx: {"code":"brx","name":"Bodo","nativeName":"बर’","speechCode":"brx-IN","flag":"🇮🇳"},
+  doi: {"code":"doi","name":"Dogri","nativeName":"डोगरी","speechCode":"doi-IN","flag":"🇮🇳"},
+  ks: {"code":"ks","name":"Kashmiri","nativeName":"کٲشُر","speechCode":"ks-IN","flag":"🇮🇳"},
+  kok: {"code":"kok","name":"Konkani","nativeName":"कोंकणी","speechCode":"kok-IN","flag":"🇮🇳"},
+  mai: {"code":"mai","name":"Maithili","nativeName":"मैथिली","speechCode":"mai-IN","flag":"🇮🇳"},
+  mni: {"code":"mni","name":"Manipuri","nativeName":"ꯃꯤꯇꯩꯂꯣꯟ","speechCode":"mni-IN","flag":"🇮🇳"},
+  ne: {"code":"ne","name":"Nepali","nativeName":"नेपाली","speechCode":"ne-IN","flag":"🇮🇳"},
+  or: {"code":"or","name":"Odia","nativeName":"ଓଡ଼ିଆ","speechCode":"or-IN","flag":"🇮🇳"},
+  sa: {"code":"sa","name":"Sanskrit","nativeName":"संस्कृतम्","speechCode":"sa-IN","flag":"🇮🇳"},
+  sat: {"code":"sat","name":"Santali","nativeName":"ᱥᱟᱱᱛᱟᱲᱤ","speechCode":"sat-IN","flag":"🇮🇳"},
+  sd: {"code":"sd","name":"Sindhi","nativeName":"سنڌي","speechCode":"sd-IN","flag":"🇮🇳"},
+  ur: {"code":"ur","name":"Urdu","nativeName":"اردو","speechCode":"ur-IN","flag":"🇮🇳"}
 };
 
 export type SupportedLangCode = keyof typeof SUPPORTED_INDIAN_LANGUAGES;
