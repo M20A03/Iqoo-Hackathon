@@ -78,6 +78,7 @@ function App(){
  const session=useRef(0);
  const blocked=useRef(false);
  blocked.current=showSOS||showGuide||showAuth;
+ useEffect(()=>{if(showSOS||showGuide||showAuth){session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);}},[showSOS,showGuide,showAuth]);
  const {processVoiceCommand}=useLocalAI();
  const navigate=useCallback((next:Page)=>{session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);setLatest(null);setOcr('');setMenuOpen(false);if(readPage()!==next)window.history.pushState(null,'','#'+next);setPage(next);window.scrollTo(0,0);},[]);
  useEffect(()=>{const change=()=>{session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);setLatest(null);setOcr('');setMenuOpen(false);setPage(readPage());window.scrollTo(0,0)};window.addEventListener('hashchange',change);window.addEventListener('popstate',change);return()=>{window.removeEventListener('hashchange',change);window.removeEventListener('popstate',change);};},[]);
@@ -88,8 +89,9 @@ function App(){
  useEffect(()=>{document.documentElement.dataset.peTheme=theme;return()=>{delete document.documentElement.dataset.peTheme}},[theme]);
  useEffect(()=>{document.body.classList.toggle('large-controls',large);return()=>document.body.classList.remove('large-controls');},[large]);
  const openEmergency=useCallback(()=>{session.current++;blocked.current=true;stopSpeech();setCameraEnabled(false);setBreath(false);setShowSOS(true)},[]);
- const handleCommand=useCallback(async(input:string)=>{const text=input.trim();if(!text||blocked.current||document.hidden)return;const activeSession=session.current;const now=Date.now();if(last.current.text===text.toLowerCase()&&now-last.current.at<1100)return;last.current={text:text.toLowerCase(),at:now};
+ const handleCommand=useCallback(async(input:string)=>{const text=input.trim();if(!text||blocked.current||document.hidden)return;if(text.length>1000){setLatest({type:'ERROR',response:'Command is too long. Enter a shorter command.',command:{action:'ERROR',confidence:0},logs:[]});return;}const activeSession=session.current;const now=Date.now();if(last.current.text===text.toLowerCase()&&now-last.current.at<1100)return;last.current={text:text.toLowerCase(),at:now};
  const simple=text.toLowerCase().replace(/[.!?]+$/,'');
+ if(simple==='click focused'){setLatest({type:'INFO',response:'Voice activation of arbitrary focused buttons is disabled. Use visible controls or switch scanning.',command:{action:'INFO',confidence:1},logs:[]});return;}
  const targets:Record<string,Page>={'open camera':'pharma','open settings':'settings','open accessibility settings':'settings','show my reminders':'planner','open planner':'planner','open communication board':'communication','find my saved records':'history','open reading desk':'reading','open device controls':'device','open trusted contacts':'contacts','open reminders':'reminder','open offline centre':'offline'};
  if(targets[simple]){navigate(targets[simple]);return;}
  if(simple==='stop audio'){stopAudio();return;}

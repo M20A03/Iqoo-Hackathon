@@ -43,6 +43,7 @@ export async function addForumPost(post: Omit<ForumPost, 'id' | 'replies' | 'tim
 
 // ── Accessibility Map ──
 export async function getAccessibilityPins(): Promise<MapPin[]> {
+  if (!communityEnabled) return [];
   try {
     const snapshot = await getDocs(collection(db, 'pins'));
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MapPin));
@@ -51,10 +52,4 @@ export async function getAccessibilityPins(): Promise<MapPin[]> {
   }
 }
 
-export async function addAccessibilityPin(pin: Omit<MapPin, 'id'>) {
-  try {
-    await addDoc(collection(db, 'pins'), pin);
-  } catch (error) {
-    console.error('Error adding pin:', error);
-  }
-}
+export async function addAccessibilityPin(_pin: Omit<MapPin, 'id'>) {throw new Error('Community map publishing is disabled pending access-rule verification.');}

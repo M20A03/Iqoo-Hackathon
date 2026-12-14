@@ -26,6 +26,7 @@ export function useFaceTracking(isActive:boolean,sensitivity=0.07){
     if(!lm||!cat||lm.length<455){samples=0;baseline=0;winkAt=0;publish(neutral());setStatus('No face detected — position your face in view');return;}
     const score=(name:string)=>cat.find(c=>c.categoryName===name)?.score??0;
     const height=Math.hypot(lm[152].x-lm[10].x,lm[152].y-lm[10].y);
+    if(height<0.02){samples=0;publish(neutral());setStatus('Move closer to the camera');return;}
     const pitch=height>0?(lm[1].y-(lm[234].y+lm[454].y)/2)/height:0;
     if(samples<24){baseline=(baseline*samples+pitch)/(samples+1);samples++;setStatus(samples===24?'Camera ready — calibrated':'Hold a neutral pose for calibration');return;}
     const l=score('eyeBlinkLeft'),r=score('eyeBlinkRight');const left=r>0.65&&l<0.25,right=l>0.65&&r<0.25;

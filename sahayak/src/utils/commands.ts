@@ -29,7 +29,7 @@ const KNOWN_APPS = [
  *   "Click the submit button"
  */
 export function parseCommand(transcript: string): Command {
-  if (!transcript.trim()) return { action: 'UNKNOWN', confidence: 0 };
+  if (!transcript.trim() || transcript.length>1000) return { action: 'UNKNOWN', confidence: 0 };
   const doc = nlp(transcript);
   const lower = transcript.toLowerCase().trim();
   const openExamples=['व्हाट्सएप खोलो','ವಾಟ್ಸಾಪ್ ತೆರೆಯಿರಿ','வாட்ஸ்அப்பைத் திற','వాట్సాప్ తెరవండి','হোয়াটসঅ্যাপ খুলুন','व्हॉट्सअॅप उघडा','વોટ્સએપ ખોલો','വാട്ട്‌സ്ആപ്പ് തുറക്കുക','ਵਟਸਐਪ ਖੋਲ੍ਹੋ'];
@@ -230,7 +230,7 @@ function matchApp(raw: string): string {
   if (exactMatch) return capitalizeWords(exactMatch);
 
   // Partial/fuzzy match
-  const partialMatch = KNOWN_APPS.find(app => cleaned.includes(app) || app.includes(cleaned));
+  const partialMatch = cleaned.length>=4 ? KNOWN_APPS.find(app => cleaned === app+' app') : undefined;
   if (partialMatch) return capitalizeWords(partialMatch);
 
   // Fall back to what the user said

@@ -12,12 +12,9 @@
     "cap:add": "npx cap add android",
     "cap:sync": "npx cap sync",
     "cap:open": "CAPACITOR_ANDROID_STUDIO_PATH=/snap/bin/android-studio npx cap open android",
-    "apk:build": "npm run build && npx cap sync && CAPACITOR_ANDROID_STUDIO_PATH=/snap/bin/android-studio npx cap open android",
-    "sandbox": "npx cdk deploy --all --require-approval never",
-    "sandbox:destroy": "npx cdk destroy --all"
+    "apk:build": "npm run build && npx cap sync && CAPACITOR_ANDROID_STUDIO_PATH=/snap/bin/android-studio npx cap open android"
   },
   "dependencies": {
-    "@aws-blocks/blocks": "*",
     "@capacitor/android": "^6.0.0",
     "@capacitor/app-launcher": "^6.0.4",
     "@capacitor/core": "^6.0.0",
@@ -45,8 +42,6 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.5.4",
-    "aws-cdk-lib": "*",
-    "constructs": "*",
     "esbuild": "*",
     "eslint": "^9.13.0",
     "eslint-plugin-react-hooks": "^5.0.0",

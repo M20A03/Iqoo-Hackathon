@@ -4,7 +4,7 @@ import {mkdir} from 'node:fs/promises';
 await mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true});
 try{
- for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
+ for(const viewport of [{width:320,height:640},{width:390,height:844},{width:844,height:390},{width:1440,height:900}]){
   const context=await browser.newContext({viewport});
   const page=await context.newPage();
   await page.addInitScript(()=>{window.__speechCalls=0;if(window.speechSynthesis){window.speechSynthesis.speak=()=>{window.__speechCalls++};}});
@@ -21,6 +21,7 @@ try{
     await page.getByRole('button',{name:'Run command',exact:true}).click();
     await page.getByTestId('command-feedback').waitFor();
     assert.match(await page.getByTestId('command-feedback').innerText(),/Scrolled within PulseEdge/);
+    await page.locator('#typed-command').fill('click focused');await page.getByRole('button',{name:'Run command',exact:true}).click();await page.getByTestId('command-feedback').getByText(/Voice activation of arbitrary focused buttons is disabled/).waitFor();
    }
    if(['face','eye','hybrid'].includes(id))assert.equal(await page.getByTestId('camera-toggle').innerText(),'Enable camera');
    if(id==='switch'){
@@ -39,8 +40,10 @@ try{
   await page.locator('.pe-header').getByRole('button',{name:'Emergency options'}).click();
   const dialog=page.getByRole('dialog',{name:'Emergency options'});
   await dialog.waitFor();assert.equal(await page.evaluate(()=>window.__speechCalls),0);
+  await dialog.getByRole('button',{name:'Close',exact:true}).focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Close emergency options');
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   assert.equal(await dialog.count(),0);
+  await page.goto('http://127.0.0.1:4173/#history');await page.getByText('No saved items.',{exact:false}).waitFor();
   await page.goto('http://127.0.0.1:4173/#settings');
   await page.getByRole('checkbox',{name:/Large controls/i}).check();
   await page.getByLabel('Workspace theme').selectOption('dark');

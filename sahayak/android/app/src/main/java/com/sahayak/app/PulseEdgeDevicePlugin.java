@@ -32,9 +32,9 @@ public class PulseEdgeDevicePlugin extends Plugin {
  private JSObject result(String key, boolean value) { JSObject r = new JSObject(); r.put(key, value); return r; }
  @PluginMethod public void dial(PluginCall call) {
   String number = call.getString("number", "");
-  if (!number.matches("\\+?[0-9]{3,15}")) { call.reject("Invalid number"); return; }
+  if (!number.isEmpty() && !number.matches("\\+?[0-9]{3,15}")) { call.reject("Invalid number"); return; }
   getActivity().runOnUiThread(() -> { try {
-   getActivity().startActivity(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)));
+   getActivity().startActivity(number.isEmpty() ? new Intent(Intent.ACTION_DIAL) : new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)));
    call.resolve(result("opened", true));
   } catch (Exception e) { call.resolve(result("opened", false)); } });
  }
