@@ -21,3 +21,6 @@ test('phone action validates digits; direct calls are never implemented by parse
 });
 
 test('system and common app aliases',()=>{for(const [cmd,target] of [['open calculator','calculator'],['open camera','camera'],['open device settings','settings'],['open messages','messages'],['open whats app','whatsapp'],['open you tube','youtube']])assert.equal(parseCommand(cmd).target,target,cmd);});
+
+import {classifyFace,intentionalBlink,zeroScores} from '../src/utils/faceSignals.ts';
+test('face signal mapping and natural blink rejection',()=>{assert.equal(classifyFace({...zeroScores,left:.8,right:.1},zeroScores,.07).winkLeft,true);assert.equal(classifyFace({...zeroScores,left:.1,right:.8},zeroScores,.07).winkRight,true);const b=classifyFace({...zeroScores,left:.8,right:.8},zeroScores,.07);assert.equal(b.blinkBoth,true);assert.equal(b.winkLeft,false);assert.equal(b.winkRight,false);assert.equal(classifyFace({...zeroScores,smile:.65},zeroScores,.07).smile,true);assert.equal(intentionalBlink(140,1000,true),false);assert.equal(intentionalBlink(1100,1000,true),true);assert.equal(intentionalBlink(1100,1000,false),false);});

@@ -33,6 +33,7 @@ try{
    if(id==='planner'){await page.locator('#task-label').fill('Test task');await page.locator('#task-date').fill('2026-12-20');await page.getByRole('button',{name:'Add task'}).click();await page.getByRole('button',{name:'Remove task Test task'}).waitFor();await page.getByRole('button',{name:'Remove task Test task'}).click();}
    if(id==='contacts'){await page.locator('#contact-name').fill('Test contact');await page.locator('#contact-number').fill('9999999999');await page.getByRole('button',{name:'Add contact'}).click();await page.getByRole('button',{name:'Remove contact Test contact'}).click();await page.getByRole('button',{name:'Remove contact Test contact'}).waitFor({state:'detached'});}
    if(id==='secure-note')await page.getByText('Unavailable on web. No unencrypted browser fallback is provided.').waitFor();
+   if(id==='offline'){await page.getByRole('button',{name:'Run offline capability checks'}).click();await page.getByText('Write/read/delete probe passed',{exact:true}).waitFor();await page.getByText('Typed command engine',{exact:true}).waitFor();}
    if(id==='diagnostics')assert.equal(await page.getByText('Synthesize Breath Sound',{exact:true}).count(),0);
    await page.getByRole('button',{name:'Back to overview'}).click();
    await page.getByTestId('go-voice').waitFor();

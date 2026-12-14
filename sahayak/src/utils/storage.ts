@@ -84,3 +84,6 @@ export async function setSetting(key: string, value: any) {
   await store.put({ key, value });
   await tx.done;
 }
+
+/** Non-sensitive scratch round trip; no existing user data is read or changed. */
+export async function testLocalDatabase(){const db=await initDB();const key='qa-probe-'+Date.now()+'-'+Math.random();const tx=db.transaction('settings','readwrite');await tx.store.put({key,value:'probe'});const result=await tx.store.get(key);await tx.store.delete(key);await tx.done;return result?.value==='probe';}
