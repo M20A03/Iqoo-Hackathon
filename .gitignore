@@ -53,3 +53,8 @@ lerna-debug.log*
 *.apk.idsig
 local.properties
 .cxx/
+
+# Generated TypeScript and test artifacts
+*.tsbuildinfo
+test-results/
+playwright-report/

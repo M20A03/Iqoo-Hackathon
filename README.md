@@ -11,14 +11,14 @@ A multimodal Android accessibility research project originally developed for the
 - Original medical and iQOO research modules retained as educational demonstrations.
 
 ## Build and verification
-- App source: `sahayak/`. Website: `website/` (root website copy retained).
+- App source: `sahayak/`. Website: `website/` (single source of truth; root npm scripts delegate to it).
 - From sahayak: `npm ci`, `npm run build`.
 - Android: Node 22, JDK 21, Android SDK 36, Gradle wrapper. Run `PULSEEDGE_NATIVE_BUILD=1 npm run build`, `npx cap sync android`, then `cd android && bash gradlew assembleDebug`.
 - [Android workflow](https://github.com/M20A03/Iqoo-Hackathon/actions/workflows/pulseedge-android.yml)
 - [Browser regression workflow](https://github.com/M20A03/Iqoo-Hackathon/actions/workflows/pulseedge-web-smoke.yml)
 - [Engineering status and limitations](V5-ENGINEERING.md)
 
-A successful Android workflow produces a **debug** APK and checksum. No production signing key is configured. Do not treat an older APK or a pending build as a verified release. The old variants (`sahayak-physical`, `neuroassist`) are separate historical experiments, not the supported release target.
+A successful Android workflow produces a **debug** APK and checksum. No production signing key is configured. Do not treat an older APK or a pending build as a verified release. The old variants (`sahayak-physical`, `neuroassist`) are separate historical experiments, not the supported release target. Legacy APK copies have been removed from the active tree; use verified CI artifacts. See [cleanup report](CODEBASE-CLEANUP-REPORT.md).
 
 ## Architecture
 ```mermaid
