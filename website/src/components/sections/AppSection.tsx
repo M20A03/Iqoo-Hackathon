@@ -199,13 +199,14 @@ export function AppSection() {
 
               <div className="mt-6">
                 <a
-                  href="/Sahayak-Release-v1.0.apk"
-                  download="Sahayak-Release-v1.0.apk"
+                  href="https://github.com/M20A03/Iqoo-Hackathon/actions/workflows/pulseedge-android.yml"
+                  target="_blank" rel="noopener noreferrer"
                   className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 px-6 py-3.5 text-sm font-black text-white hover:from-sky-600 hover:to-cyan-600 hover:shadow-lg hover:shadow-sky-500/25 transition-all shadow-md"
                 >
                   <Download className="h-4 w-4" />
-                  Download Sahayak v1.0 APK
+                  View Android builds
                 </a>
+                <p className="mt-3 text-xs leading-relaxed text-slate-600">Choose a successful GitHub Actions build and download its APK artifact. The v4 APK is not published here until it has been compiled and tested. GitHub sign-in may be required.</p>
                 <p className="mt-3 flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
                   <Smartphone className="h-4 w-4" />
                   Snapdragon NPU &bull; OriginOS Ready

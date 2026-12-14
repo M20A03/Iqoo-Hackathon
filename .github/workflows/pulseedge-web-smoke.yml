@@ -1,0 +1,30 @@
+name: PulseEdge browser smoke tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sahayak/**', 'tests/pulseedge-smoke.mjs', '.github/workflows/pulseedge-web-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: sahayak
+      - run: npm run build
+        working-directory: sahayak
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Serve and test the compiled app
+        run: |
+          (cd sahayak && npm run preview -- --host 127.0.0.1 --port 4173) > /tmp/pulseedge-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node tests/pulseedge-smoke.mjs
