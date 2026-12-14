@@ -59,6 +59,7 @@ public class NativeStabilityTest {
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
    awaitWorkspace(scenario);
    JSONObject state=value(scenario,"return await p.PulseEdgeTools.deviceState();");
+   JSONObject hardware=value(scenario,"return await p.PulseEdgeTools.hardwareCapabilities();");assertTrue(hardware.has("accelerometer"));assertTrue(hardware.has("gyroscope"));assertTrue(hardware.has("proximity"));assertTrue(hardware.has("thermalStatus"));
    assertTrue(state.has("chargingKnown"));assertTrue(state.has("charging"));assertTrue(state.has("powerSaveKnown"));assertTrue(state.has("powerSave"));
    assertFalse(invoke(scenario,"return await p.PulseEdgeTools.openDeviceSettings({section:'unsupported'});").getBoolean("ok"));
    assertFalse(invoke(scenario,"return await p.PulseEdgeTools.shareText({text:'sample',confirmed:false});").getBoolean("ok"));

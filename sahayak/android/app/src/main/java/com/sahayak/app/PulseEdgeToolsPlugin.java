@@ -1,6 +1,14 @@
 package com.sahayak.app;
 import android.Manifest;
 import android.app.AlarmManager;
+import android.app.Activity;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.ContactsContract;
+import android.hardware.Sensor;
+import android.hardware.SensorManager;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -35,6 +43,7 @@ public class PulseEdgeToolsPlugin extends Plugin {
  private static final String ALIAS="PulseEdgeNotesV1";
  private static final String PREFS="pulseedge_secure_notes";
  private PluginCall pendingReminderPermission;
+ private boolean pickingContact;
  private JSObject flag(String key,boolean value){JSObject r=new JSObject();r.put(key,value);return r;}
  @PluginMethod public void navigationStatus(PluginCall call){getActivity().runOnUiThread(()->call.resolve(flag("enabled",PulseEdgeNavigationService.available())));}
  @PluginMethod public void navigate(PluginCall call){
@@ -68,6 +77,48 @@ public class PulseEdgeToolsPlugin extends Plugin {
    try{getActivity().startActivity(new Intent(action));call.resolve(flag("opened",true));}
    catch(Exception e){call.resolve(flag("opened",false));}
   });
+ }
+ @PluginMethod public void pickPhoneContact(PluginCall call){
+  getActivity().runOnUiThread(()->{
+   if(pickingContact||!getActivity().hasWindowFocus()){call.reject("Contact picker unavailable or already open.");return;}
+   try{
+    pickingContact=true;
+    Intent intent=new Intent(Intent.ACTION_PICK).setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE);
+    startActivityForResult(call,intent,"phoneContactPicked");
+   }catch(Exception e){pickingContact=false;call.reject("No compatible contact picker. Enter a number manually.");}
+  });
+ }
+ @ActivityCallback private void phoneContactPicked(PluginCall call, ActivityResult result){
+  pickingContact=false;if(call==null)return;
+  if(result.getResultCode()!=Activity.RESULT_OK||result.getData()==null){call.resolve(flag("selected",false));return;}
+  Uri uri=result.getData().getData();
+  if(uri==null||!"content".equals(uri.getScheme())||!ContactsContract.AUTHORITY.equals(uri.getAuthority())){call.reject("Unsupported contact result. Enter a number manually.");return;}
+  String[] columns={ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,ContactsContract.CommonDataKinds.Phone.NUMBER};
+  try(Cursor cursor=getContext().getContentResolver().query(uri,columns,null,null,null)){
+   if(cursor==null||!cursor.moveToFirst()){call.reject("No selected phone number.");return;}
+   String name=cursor.getString(0),number=cursor.getString(1);
+   if(number==null){call.reject("No selected phone number.");return;}
+   number=number.replaceAll("[\\s().-]","");
+   if(!number.matches("\\+?\\d{3,15}")){call.reject("Selected number needs manual review.");return;}
+   JSObject value=flag("selected",true);value.put("name",name==null?"":name.substring(0,Math.min(name.length(),60)));value.put("number",number);call.resolve(value);
+  }catch(Exception e){call.reject("Selected contact could not be read. Enter a number manually.");}
+ }
+ @PluginMethod public void hardwareCapabilities(PluginCall call){
+  try{
+   SensorManager sm=(SensorManager)getContext().getSystemService(Context.SENSOR_SERVICE);
+   android.content.pm.PackageManager pm=getContext().getPackageManager();
+   JSObject value=new JSObject();
+   value.put("accelerometer",sm!=null&&sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)!=null);
+   value.put("gyroscope",sm!=null&&sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE)!=null);
+   value.put("proximity",sm!=null&&sm.getDefaultSensor(Sensor.TYPE_PROXIMITY)!=null);
+   value.put("frontCamera",pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FRONT));
+   value.put("camera",pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY));
+   value.put("microphone",pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_MICROPHONE));
+   value.put("bluetooth",pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_BLUETOOTH));
+   PowerManager power=(PowerManager)getContext().getSystemService(Context.POWER_SERVICE);
+   value.put("thermalStatus",Build.VERSION.SDK_INT>=29&&power!=null?power.getCurrentThermalStatus():-1);
+   call.resolve(value);
+  }catch(Exception e){call.reject("Hardware inventory unavailable.");}
  }
  @PluginMethod public void shareText(PluginCall call){
   String text=call.getString("text","");

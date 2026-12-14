@@ -183,7 +183,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
    if(paused||recognitionCall!=null||pendingSpeech!=null){call.reject("Speech engine busy.");return;}
    if(tts==null||!ttsReady){call.resolve(new JSObject().put("queryAvailable",false));return;}
    try{Locale locale=Locale.forLanguageTag(call.getString("language","en-IN"));boolean local=false,network=false;
-    java.util.Set<Voice> voices=tts.getVoices();if(voices!=null)for(Voice v:voices){if(!v.getLocale().getLanguage().equals(locale.getLanguage())||v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))continue;if(v.isNetworkConnectionRequired())network=true;else local=true;}
+    java.util.Set<Voice> voices=tts.getVoices();if(voices!=null)for(Voice v:voices){if(!v.getLocale().getLanguage().equals(locale.getLanguage())||(v.getFeatures()!=null&&v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)))continue;if(v.isNetworkConnectionRequired())network=true;else local=true;}
     call.resolve(new JSObject().put("queryAvailable",true).put("localVoice",local).put("networkVoice",network));
    }catch(Exception e){call.reject("Voice inventory unavailable.");}
   });
@@ -202,7 +202,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
  @PluginMethod public void speak(PluginCall call) {
   getActivity().runOnUiThread(() -> {
    String text = call.getString("text", "").trim();
-   if (paused || text.isEmpty() || text.length() > 4000) { call.reject("Speech unavailable or invalid text."); return; }
+   if (paused || recognitionCall != null || permissionCall != null || deferredRecognition != null || text.isEmpty() || text.length() > 4000) { call.reject("Speech unavailable or invalid text."); return; }
    cancelPendingPermission();
    finishRecognition(null, "Recognition stopped for speech.");
    stopSpeechInternal();
@@ -224,9 +224,20 @@ public class PulseEdgeDevicePlugin extends Plugin {
   PluginCall call = pendingSpeech; pendingSpeech = null;
   if (call == null) return;
   if (tts == null || paused) { call.reject("Speech unavailable."); return; }
-  int language = tts.setLanguage(Locale.forLanguageTag(call.getString("language", "en-IN")));
+  Locale requested=Locale.forLanguageTag(call.getString("language", "en-IN"));
+  int language = tts.setLanguage(requested);
   if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) { call.reject("Speech language unavailable. Install a voice in Android settings."); return; }
-  tts.setSpeechRate(0.9f);
+  if(Boolean.TRUE.equals(call.getBoolean("localOnly",false))){
+   Voice best=null;java.util.Set<Voice> voices=tts.getVoices();
+   if(voices!=null)for(Voice v:voices){
+    if(v.isNetworkConnectionRequired()||!requested.getLanguage().equals(v.getLocale().getLanguage())||(v.getFeatures()!=null&&v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)))continue;
+    if(best==null||(!best.getLocale().equals(requested)&&v.getLocale().equals(requested)))best=v;
+   }
+   if(best==null||tts.setVoice(best)!=TextToSpeech.SUCCESS){call.reject("No installed local voice for this language. Display the message or install an offline voice.");return;}
+  }
+  float rate=call.getFloat("rate",0.9f),pitch=call.getFloat("pitch",1.0f);
+  if(!Float.isFinite(rate)||!Float.isFinite(pitch)||rate<0.5f||rate>1.5f||pitch<0.7f||pitch>1.3f){call.reject("Invalid speech preferences.");return;}
+  tts.setSpeechRate(rate);tts.setPitch(pitch);
   int code = tts.speak(call.getString("text", ""), TextToSpeech.QUEUE_FLUSH, null, "pulseedge-" + System.nanoTime());
   if (code == TextToSpeech.SUCCESS) call.resolve(result("started", true)); else call.reject("Speech engine could not start.");
  }

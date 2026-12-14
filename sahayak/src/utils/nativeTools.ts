@@ -1,7 +1,10 @@
 import {registerPlugin} from '@capacitor/core';
 export type DeviceSettingsSection='wifi'|'bluetooth'|'display'|'sound'|'battery'|'keyboard'|'language'|'accessibility';
 export type NativeDeviceState={battery:number;androidApi:number;volume:number;maxVolume:number;chargingKnown:boolean;charging:boolean;powerSaveKnown:boolean;powerSave:boolean};
+export type HardwareCapabilities={accelerometer:boolean;gyroscope:boolean;proximity:boolean;frontCamera:boolean;camera:boolean;microphone:boolean;bluetooth:boolean;thermalStatus:number};
 interface NativeTools {
+ pickPhoneContact():Promise<{selected:boolean;name?:string;number?:string}>;
+ hardwareCapabilities():Promise<HardwareCapabilities>;
  openDeviceSettings(options:{section:DeviceSettingsSection}):Promise<{opened:boolean}>;
  shareText(options:{text:string;confirmed:boolean}):Promise<{opened:boolean}>;
  testHaptic():Promise<{performed:boolean}>;
