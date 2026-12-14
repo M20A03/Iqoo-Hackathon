@@ -4,7 +4,7 @@ import {blankLocale,validatePersonalLocale,type PersonalLocale} from '../utils/p
 import {usePersonalLocale,savePersonalLocale} from '../hooks/usePersonalLocale';
 export default function LanguageStudio({language}:{language:string}){
  const {custom}=usePersonalLocale(language);const [draft,setDraft]=useState<PersonalLocale>(blankLocale),[json,setJson]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[expanded,setExpanded]=useState(false);
- useEffect(()=>{setDraft(custom||blankLocale());setJson('');setStatus('');},[language,custom]);
+ useEffect(()=>{setDraft(custom||blankLocale());setJson('');},[language,custom]);
  const edit=(key:keyof PersonalLocale,i:number,value:string)=>setDraft(v=>({...v,[key]:v[key].map((x,j)=>i===j?value:x)}));
  const save=async()=>{const v=validatePersonalLocale(draft);if(!v){setStatus('Check lengths, duplicate or reserved command aliases. Use distinct native-language phrases.');return;}setBusy(true);try{await savePersonalLocale(language,v);setStatus('Custom language pack saved locally.');}catch{setStatus('Could not save language pack.');}finally{setBusy(false);}};
  const reference=localePack('en');
