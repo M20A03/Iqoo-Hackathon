@@ -61,6 +61,9 @@ public class NativeStabilityTest {
    JSONObject state=value(scenario,"return await p.PulseEdgeTools.deviceState();");
    assertTrue(state.has("chargingKnown"));assertTrue(state.has("charging"));assertTrue(state.has("powerSaveKnown"));assertTrue(state.has("powerSave"));
    assertFalse(invoke(scenario,"return await p.PulseEdgeTools.openDeviceSettings({section:'unsupported'});").getBoolean("ok"));
+   assertFalse(invoke(scenario,"return await p.PulseEdgeTools.shareText({text:'sample',confirmed:false});").getBoolean("ok"));
+   assertFalse(invoke(scenario,"return await p.PulseEdgeTools.shareText({text:'   ',confirmed:true});").getBoolean("ok"));
+   assertFalse(invoke(scenario,"return await p.PulseEdgeTools.shareText({text:'x'.repeat(4001),confirmed:true});").getBoolean("ok"));
    assertTrue(state.getInt("androidApi")>=24);
    assertTrue(state.getInt("battery")>=-1&&state.getInt("battery")<=100);
    assertTrue(state.getInt("volume")>=0&&state.getInt("volume")<=state.getInt("maxVolume"));

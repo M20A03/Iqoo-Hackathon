@@ -13,3 +13,6 @@ All 23 language preferences; 15 draft core packs and eight custom/fallback profi
 
 ## Alpha.3
 Alpha.2 rollback c6381c5585f2b49c1f13265ec109381865af352d passed Android 49391028421, browser 49391028562, website/audit 49391028517, API 30/35/36 emulator 49391331868. Alpha.3 hardens local storage, registers voice scan actions, custom language packs, speech-aware scan timing and emergency-specific voice choice/confirmation; replaces unvalidated health assistant advice and medicine substitution view with local guide and OCR. No extra sensitive permissions. Exact candidate tests required. Physical device and intended-user acceptance not yet established.
+
+## Native-first continuation
+Baseline 28870febbb07f08183c265bf97decb8d6316ce91 passed Android 49417929747, browser 49417929690 and API 30/35/36 emulator 49418246816. Added native share-sheet preview and optional selection haptic feedback with no permission changes. Candidate CI and physical chooser/haptic verification required; production remains blocked by external acceptance gates. Preserve passing baseline artifact.

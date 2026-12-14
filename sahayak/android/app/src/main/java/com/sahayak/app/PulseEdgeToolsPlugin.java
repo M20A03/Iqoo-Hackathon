@@ -69,6 +69,18 @@ public class PulseEdgeToolsPlugin extends Plugin {
    catch(Exception e){call.resolve(flag("opened",false));}
   });
  }
+ @PluginMethod public void shareText(PluginCall call){
+  String text=call.getString("text","");
+  if(!Boolean.TRUE.equals(call.getBoolean("confirmed",false))||text.trim().isEmpty()||text.length()>4000){call.reject("Review a nonempty message of at most 4000 characters before sharing.");return;}
+  getActivity().runOnUiThread(()->{
+   if(!getActivity().hasWindowFocus()){call.reject("Open PulseEdge before sharing.");return;}
+   try{
+    Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text);
+    getActivity().startActivity(Intent.createChooser(send,"Share your message"));
+    call.resolve(flag("opened",true));
+   }catch(Exception e){call.resolve(flag("opened",false));}
+  });
+ }
  @PluginMethod public void testHaptic(PluginCall call){
   getActivity().runOnUiThread(()->{
    if(!getActivity().hasWindowFocus()){call.reject("Open PulseEdge before requesting feedback.");return;}

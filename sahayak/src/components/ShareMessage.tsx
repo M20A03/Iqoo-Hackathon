@@ -1,0 +1,12 @@
+import {useEffect,useRef,useState} from 'react';
+import {Capacitor} from '@capacitor/core';
+import {NativeTools} from '../utils/nativeTools';
+import {stopAudio} from '../hooks/useSpeechRecognition';
+/** Preview the exact message before passing it to Android's system chooser. Never send it directly. */
+export default function ShareMessage({text}:{text:string}){
+ const native=Capacitor.isNativePlatform(),[preview,setPreview]=useState<string|null>(null),[busy,setBusy]=useState(false),[status,setStatus]=useState('');
+ const pending=useRef(false),generation=useRef(0);
+ useEffect(()=>{const hide=()=>{if(document.hidden){generation.current++;setPreview(null);setBusy(false);}};document.addEventListener('visibilitychange',hide);return()=>{generation.current++;document.removeEventListener('visibilitychange',hide);};},[]);
+ const confirm=async()=>{if(!native||pending.current||!preview||document.hidden)return;const token=++generation.current;pending.current=true;setBusy(true);stopAudio();try{const r=await NativeTools.shareText({text:preview,confirmed:true});if(token===generation.current){setStatus(r.opened?'Android share sheet requested. No message has been sent by PulseEdge.':'Share sheet unavailable.');setPreview(null);}}catch{if(token===generation.current)setStatus('Share sheet unavailable. Copy the message instead.');}finally{pending.current=false;if(token===generation.current)setBusy(false);}};
+ return <div className="pe-panel"><button type="button" className="pe-secondary" data-access-action="preview-share" disabled={!text.trim()||text.length>4000||busy} onClick={()=>{setStatus('');setPreview(text);}}>Share message</button>{preview!==null&&<section className="pe-panel" data-access-scope="confirm" aria-label="Review message before sharing"><h3>Review message before sharing</h3><output dir="auto" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{preview}</output><p>Android will let you choose another app. You control the recipient and any final send. {native?'Use your Android accessibility service in the share sheet.':'The native share sheet is only available in the installed Android app.'}</p><button type="button" className="pe-secondary" data-access-action="cancel-share" disabled={busy} onClick={()=>{setPreview(null);setStatus('Sharing cancelled.');}}>Cancel sharing</button><button type="button" className="pe-primary" data-access-action="confirm-share" disabled={!native||busy} onClick={()=>void confirm()}>Open Android share sheet</button></section>}<p role="status">{status}</p></div>;
+}

@@ -3,6 +3,7 @@ export type DeviceSettingsSection='wifi'|'bluetooth'|'display'|'sound'|'battery'
 export type NativeDeviceState={battery:number;androidApi:number;volume:number;maxVolume:number;chargingKnown:boolean;charging:boolean;powerSaveKnown:boolean;powerSave:boolean};
 interface NativeTools {
  openDeviceSettings(options:{section:DeviceSettingsSection}):Promise<{opened:boolean}>;
+ shareText(options:{text:string;confirmed:boolean}):Promise<{opened:boolean}>;
  testHaptic():Promise<{performed:boolean}>;
  navigationStatus():Promise<{enabled:boolean}>;
  navigate(options:{action:'home'|'back'}):Promise<{performed:boolean}>;
