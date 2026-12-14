@@ -56,7 +56,7 @@
 ```
 ├── website/              # Frosted Light Clinical Theme React Website + 5D Simulator
 │   ├── src/              # Components, Clinical Illustrations & 5D Sensory CSS
-│   ├── public/           # Downloadable PulseEdge-OS.apk (119.8MB)
+│   ├── public/           # Downloadable existing Sahayak-Release-v1.0.apk (Android; earlier release)
 │   └── package.json
 ├── caregiver-hud/        # OriginOS Office Kit Telemetry HUD & Doctor Station
 ├── neuroassist/          # Native Android Kotlin NPU background service & MediaPipe
@@ -76,3 +76,7 @@ npm run dev
 ```
 
 Visit `http://localhost:5173` to experience the **Frosted Light Clinical Theme with 5D Sensory Dynamics & Live Playground**, or access the live deployment at [pulse1edge.vercel.app](https://pulse1edge.vercel.app/).
+
+### Android download
+
+The website serves the existing repository-tracked Sahayak v1.0 APK. This is an earlier build, not a freshly compiled PulseEdge-OS release; current source changes require a separate Android build and device testing. This prototype is not a substitute for validated medical devices or professional medical advice.
