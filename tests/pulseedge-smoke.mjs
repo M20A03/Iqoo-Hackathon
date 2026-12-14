@@ -7,7 +7,7 @@ try{
  for(const viewport of [{width:320,height:640},{width:390,height:844},{width:844,height:390},{width:1440,height:900}]){
   const context=await browser.newContext({viewport});
   const page=await context.newPage();
-  await page.addInitScript(()=>{window.__speechCalls=0;if(window.speechSynthesis){window.speechSynthesis.speak=()=>{window.__speechCalls++};}});
+  await page.addInitScript(()=>{window.__speechCalls=0;class TestRecognition{start(){this.onstart?.();window.__recognition=this;}abort(){this.onend?.();}}window.SpeechRecognition=TestRecognition;if(window.speechSynthesis){window.speechSynthesis.speak=()=>{window.__speechCalls++};}});
   const fatal=[];page.on('pageerror',e=>fatal.push(e.message));
   try {
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
@@ -17,6 +17,8 @@ try{
    await page.waitForFunction(id=>location.hash==='#'+id,id);
    assert.equal(await page.getByText('PulseEdge could not open this screen',{exact:true}).count(),0,id+' crashed');
    if(id==='voice'){
+    await page.getByRole('button',{name:'Activate voice control'}).click();await page.getByRole('button',{name:'Stop listening'}).waitFor();await page.evaluate(()=>{const r=window.__recognition;r.onresult({resultIndex:0,results:[[{transcript:'scroll down'}]]});r.onend();});await page.getByText('Last recognised speech: scroll down',{exact:true}).waitFor();await page.getByTestId('command-feedback').getByText(/Scrolled within PulseEdge/).waitFor();
+    await page.waitForTimeout(1200);
     await page.locator('#typed-command').fill('scroll down');
     await page.getByRole('button',{name:'Run command',exact:true}).click();
     await page.getByTestId('command-feedback').waitFor();
@@ -24,6 +26,7 @@ try{
     await page.locator('#typed-command').fill('click focused');await page.getByRole('button',{name:'Run command',exact:true}).click();await page.getByTestId('command-feedback').getByText(/Voice activation of arbitrary focused buttons is disabled/).waitFor();
    }
    if(['face','eye','hybrid'].includes(id))assert.equal(await page.getByTestId('camera-toggle').innerText(),'Enable camera');
+   if(id==='eye'){await page.getByTestId('camera-toggle').click();await page.getByTestId('blink-highlight').waitFor();await page.getByRole('button',{name:'Next action',exact:true}).click();await page.getByRole('button',{name:'Select highlighted action',exact:true}).click();await page.getByTestId('command-feedback').getByText(/Scrolled within PulseEdge/).waitFor();await page.getByTestId('camera-toggle').click();}
    if(id==='switch'){
     await page.getByRole('button',{name:'Start Auto-Scan'}).click();
     await page.getByRole('button',{name:'Stop Scanning'}).click();
