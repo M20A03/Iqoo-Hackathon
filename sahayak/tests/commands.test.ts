@@ -5,7 +5,7 @@ test('supported deterministic commands',()=>{
  for(const [input,action] of [['scroll down','SCROLL_DOWN'],['Please read screen.','READ_SCREEN'],['go home','HOME'],['help','EMERGENCY'],['what time is it?','TIME'],['volume up','VOLUME_UP'],['Open WhatsApp','OPEN_APP'],['स्क्रीन पढ़ो','READ_SCREEN'],['வாட்ஸ்அப்பைத் திற','OPEN_APP']])assert.equal(parseCommand(input).action,action,input);
 });
 test('unsupported and negated instructions never become actions',()=>{
- for(const text of ['do not scroll down','do not call 112','the word emergency','open calculator','open youtube and send hello','   ','x'.repeat(1001),'not help me','open mouth','constructor','open constructor','open __proto__'])assert.equal(parseCommand(text).action,'UNKNOWN',text);
+ for(const text of ['do not scroll down','do not call 112','the word emergency','open nonexistent app','open youtube and send hello','   ','x'.repeat(1001),'not help me','open mouth','constructor','open constructor','open __proto__'])assert.equal(parseCommand(text).action,'UNKNOWN',text);
 });
 test('search preserves user text and does not execute embedded words',()=>{
  const a=parseCommand('Search for Emergency Help');
@@ -19,3 +19,5 @@ test('phone action validates digits; direct calls are never implemented by parse
  assert.equal(parseCommand('Call 123 on WhatsApp').contact,undefined);
  assert.equal(parseCommand('Click delete').action,'CLICK_ELEMENT');
 });
+
+test('system and common app aliases',()=>{for(const [cmd,target] of [['open calculator','calculator'],['open camera','camera'],['open device settings','settings'],['open messages','messages'],['open whats app','whatsapp'],['open you tube','youtube']])assert.equal(parseCommand(cmd).target,target,cmd);});

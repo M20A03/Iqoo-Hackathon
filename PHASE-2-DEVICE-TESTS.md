@@ -26,3 +26,6 @@ Record model, Android version, build commit, result, steps and screen recording 
 
 ## Release gates
 Exact RC3 Android build + browser tests + API matrix must pass. Physical hardware, TalkBack, microphone/camera, real notification delivery, battery and update signing remain manual. No production readiness claim until these gates pass.
+
+## RC4 user-reported phone defects
+RC3 native build failed in the Cordova library's Android test duplicate-class task. Scope Gradle assembly to :app tasks. Phone RC2 speech stopping after ~1 s: source review found pending permission cancelled by onPause, offline preference forced, and no diagnostic state; actual device error not yet captured. Preserve pending permission across permission dialog with bounded timeout, defer granted callback until resume, expose real state/error/duration, default to ordinary device speech service with optional offline preference. Add supported system app intents and clear browser fallback feedback; keep working shortcut path. Hands-free repeated listening limited to safe same-workspace commands, no global microphone. RC4 requires physical retest.

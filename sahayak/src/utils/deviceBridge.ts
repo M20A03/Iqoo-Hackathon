@@ -1,5 +1,5 @@
-import {Capacitor,registerPlugin} from '@capacitor/core';
-export interface DeviceBridge{dial(options:{number:string}):Promise<{opened:boolean}>;recognize(options:{language:string}):Promise<{transcript:string}>;cancelRecognition():Promise<void>;speak(options:{text:string;language:string}):Promise<{started:boolean}>;stopSpeech():Promise<void>;openAccessibilitySettings():Promise<{opened:boolean}>}
+import {Capacitor,registerPlugin,type PluginListenerHandle} from '@capacitor/core';
+export interface DeviceBridge{openSystemApp(options:{app:string}):Promise<{opened:boolean}>;dial(options:{number:string}):Promise<{opened:boolean}>;recognize(options:{language:string;offline?:boolean}):Promise<{transcript:string}>;cancelRecognition():Promise<void>;speechDiagnostics():Promise<{available:boolean;onDeviceAvailable:boolean;microphoneGranted:boolean;cameraGranted:boolean;lastError:number;lastDurationMs:number;ttsReady:boolean}>;addListener(event:'speechState',listener:(state:{state:string})=>void):Promise<PluginListenerHandle>;speak(options:{text:string;language:string}):Promise<{started:boolean}>;stopSpeech():Promise<void>;openAccessibilitySettings():Promise<{opened:boolean}>}
 export const Device=registerPlugin<DeviceBridge>('PulseEdgeDevice');
 export async function requestDialer(number:string):Promise<string>{
  const normalized=number.replace(/[\s()-]/g,'');

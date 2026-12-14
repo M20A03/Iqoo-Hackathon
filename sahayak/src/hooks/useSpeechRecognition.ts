@@ -15,29 +15,32 @@ export async function playSpeech(text:string,langCode:SupportedLangCode='en'):Pr
 export function speakText(text:string,langCode:SupportedLangCode='en'){void playSpeech(text,langCode);}
 export function useSpeechRecognition(langCode:SupportedLangCode='en'){
  const [isListening,setIsListening]=useState(false),[transcript,setTranscript]=useState(''),[error,setError]=useState<string|null>(null);
+ const [phase,setPhase]=useState('Idle');
+ const [offline,setOffline]=useState(false);
  const ref=useRef<any>(null),nativeActive=useRef(false),generation=useRef(0);
  const cancel=useCallback(()=>{generation.current++;const r=ref.current;ref.current=null;if(r){r.onresult=null;r.onend=null;r.onerror=null;r.onstart=null;try{r.abort()}catch{/* stopped */}}if(nativeActive.current){nativeActive.current=false;void Device.cancelRecognition().catch(()=>{});}},[]);
- const stopListening=useCallback(()=>{cancel();setTranscript('');setIsListening(false);},[cancel]);
+ const stopListening=useCallback(()=>{cancel();setTranscript('');setIsListening(false);setPhase('Idle');},[cancel]);
  useEffect(()=>{setIsListening(false);setTranscript('');setError(null);return cancel;},[langCode,cancel]);
- useEffect(()=>{const hide=()=>{if(document.hidden)stopListening();};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[stopListening]);
+ useEffect(()=>{const hide=()=>{if(document.hidden&&!Capacitor.isNativePlatform())stopListening();};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[stopListening]);
+ useEffect(()=>{if(!Capacitor.isNativePlatform())return;let alive=true;const handle=Device.addListener('speechState',e=>{if(alive&&nativeActive.current)setPhase(e.state==='listening'?'Listening':e.state==='processing'?'Processing':e.state==='preparing'?'Preparing microphone':'Idle');});return()=>{alive=false;void handle.then(h=>h.remove()).catch(()=>{});};},[]);
  const startListening=useCallback(()=>{
   if(ref.current||nativeActive.current||document.hidden)return;
-  setTranscript('');setError(null);
+  setTranscript('');setError(null);setPhase('Preparing microphone');
   const language=SUPPORTED_INDIAN_LANGUAGES[langCode]?.speechCode||'en-IN';
   if(Capacitor.isNativePlatform()){
    const token=++generation.current;nativeActive.current=true;setIsListening(true);
-   void Device.recognize({language}).then(r=>{if(token===generation.current&&!document.hidden)setTranscript(r.transcript||'');}).catch(e=>{if(token===generation.current)setError(e?.message||'Native speech unavailable. Use typed commands.');}).finally(()=>{if(token===generation.current){nativeActive.current=false;setIsListening(false);}});
+   void Device.recognize({language,offline}).then(r=>{if(token===generation.current&&!document.hidden)setTranscript(r.transcript||'');}).catch(e=>{if(token===generation.current)setError(e?.message||'Native speech unavailable. Use typed commands.');}).finally(()=>{if(token===generation.current){nativeActive.current=false;setIsListening(false);setPhase('Idle');}});
    return;
   }
   const API=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
   if(!API){setError('Speech recognition is unavailable on this device. Use typed commands.');return;}
   stopAudio();const r=new API();ref.current=r;r.continuous=false;r.interimResults=false;r.lang=language;
-  r.onstart=()=>{if(ref.current===r)setIsListening(true)};
+  r.onstart=()=>{if(ref.current===r){setIsListening(true);setPhase('Listening')}};
   r.onresult=(e:any)=>{if(ref.current===r)setTranscript(e.results[e.resultIndex]?.[0]?.transcript||'')};
   r.onerror=(e:any)=>{if(ref.current===r){setError(e.error||'Microphone unavailable');setTranscript('');setIsListening(false);ref.current=null}};
   r.onend=()=>{if(ref.current===r){ref.current=null;setIsListening(false)}};
   try{r.start();setIsListening(true)}catch{ref.current=null;setIsListening(false);setError('Could not start microphone. Try typed commands.')}
- },[langCode]);
+ },[langCode,offline]);
  const resetTranscript=useCallback(()=>setTranscript(''),[]);
- return {isListening,transcript,error,startListening,stopListening,resetTranscript};
+ return {isListening,transcript,error,startListening,stopListening,resetTranscript,phase,offline,setOffline};
 }
