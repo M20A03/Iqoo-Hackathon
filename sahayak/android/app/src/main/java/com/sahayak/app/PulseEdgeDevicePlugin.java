@@ -7,6 +7,11 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionSupport;
+import android.speech.RecognitionSupportCallback;
+import android.speech.tts.Voice;
+import android.os.Build;
+import com.getcapacitor.JSArray;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
@@ -54,7 +59,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
  }
  @PluginMethod public void recognize(PluginCall call) {
   getActivity().runOnUiThread(() -> {
-   if (paused || recognitionCall != null || permissionCall != null || deferredRecognition != null) { call.reject("Speech input unavailable or already active."); return; }
+   if (paused || recognitionCall != null || permissionCall != null || deferredRecognition != null || probeCall != null) { call.reject("Speech input unavailable or already active."); return; }
    if (getPermissionState("microphone") != PermissionState.GRANTED) { permissionCall = call; handler.postDelayed(permissionTimeout, 45000); requestPermissionForAlias("microphone", call, "microphonePermission"); return; }
    startRecognition(call);
   });
@@ -73,14 +78,16 @@ public class PulseEdgeDevicePlugin extends Plugin {
  private void startRecognition(PluginCall call) {
   getActivity().runOnUiThread(() -> {
    if (paused || recognitionCall != null) { call.reject("Recognition unavailable or already active."); return; }
-   if (!SpeechRecognizer.isRecognitionAvailable(getContext())) { call.reject("No Android speech recognition service. Use typed commands."); return; }
+   boolean offline=Boolean.TRUE.equals(call.getBoolean("offline",false));
+   if(offline && (Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext()))){call.reject("On-device recognition unavailable. Use typed commands or explicitly choose online-capable speech.");return;}
+   if (!offline && !SpeechRecognizer.isRecognitionAvailable(getContext())) { call.reject("No Android speech recognition service. Use typed commands."); return; }
    try {
     stopSpeechInternal();
     recognitionCall = call;
     recognitionStarted=android.os.SystemClock.elapsedRealtime();
     lastSpeechError=0;
     notifyListeners("speechState", new JSObject().put("state","preparing"));
-    recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
+    recognizer = offline?SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext()):SpeechRecognizer.createSpeechRecognizer(getContext());
     recognizer.setRecognitionListener(new RecognitionListener() {
      public void onReadyForSpeech(Bundle b) { if(recognitionCall==call) notifyListeners("speechState",new JSObject().put("state","listening")); }
      public void onBeginningOfSpeech() {}
@@ -104,11 +111,12 @@ public class PulseEdgeDevicePlugin extends Plugin {
     intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
     intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.getString("language", "en-IN"));
     intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, call.getBoolean("offline", false));
-    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
-    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L);
+    long silence=Math.max(1500L,Math.min(5000L,call.getLong("silenceMs",2500L)));
+    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silence);
+    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, Math.max(1000L,silence-500L));
     intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
     handler.removeCallbacks(recognitionTimeout);
-   handler.postDelayed(recognitionTimeout, 25000);
+   handler.postDelayed(recognitionTimeout, Math.max(15000L,Math.min(60000L,call.getLong("timeoutMs",35000L))));
    recognizer.startListening(intent);
    } catch (Exception e) { if (recognitionCall == call) finishRecognition(null, "Cannot start microphone."); else call.reject("Cannot start microphone."); }
   });
@@ -138,6 +146,46 @@ public class PulseEdgeDevicePlugin extends Plugin {
    r.put("microphoneGranted",getPermissionState("microphone")==PermissionState.GRANTED);
    r.put("cameraGranted",getContext().checkSelfPermission(Manifest.permission.CAMERA)==android.content.pm.PackageManager.PERMISSION_GRANTED);
    r.put("lastError",lastSpeechError);r.put("lastDurationMs",lastSpeechDuration);r.put("ttsReady",ttsReady);call.resolve(r);
+  });
+ }
+ private SpeechRecognizer probeRecognizer;
+ private PluginCall probeCall;
+ private final Runnable probeTimeout=()->finishProbe(null,"Speech support query timed out.");
+ private Intent languageIntent(String language){
+  Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,language);i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);return i;
+ }
+ private void finishProbe(JSObject result,String error){
+  handler.removeCallbacks(probeTimeout);PluginCall call=probeCall;probeCall=null;
+  if(probeRecognizer!=null){try{probeRecognizer.destroy();}catch(Exception ignored){}probeRecognizer=null;}
+  if(call!=null){if(result==null)call.reject(error);else call.resolve(result);}
+ }
+ @PluginMethod public void checkSpeechLanguage(PluginCall call){
+  getActivity().runOnUiThread(()->{
+   if(paused||recognitionCall!=null||permissionCall!=null||probeCall!=null){call.reject("Speech engine busy.");return;}
+   if(Build.VERSION.SDK_INT<33||!SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())){call.resolve(new JSObject().put("queryAvailable",false));return;}
+   try{
+    probeCall=call;probeRecognizer=SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());handler.postDelayed(probeTimeout,10000);
+    probeRecognizer.checkRecognitionSupport(languageIntent(call.getString("language","en-IN")),getActivity().getMainExecutor(),new RecognitionSupportCallback(){
+     @Override public void onSupportResult(RecognitionSupport support){if(probeCall!=call)return;JSObject r=new JSObject();r.put("queryAvailable",true);r.put("installed",new JSArray(support.getInstalledOnDeviceLanguages()));r.put("downloadable",new JSArray(support.getSupportedOnDeviceLanguages()));r.put("pending",new JSArray(support.getPendingOnDeviceLanguages()));finishProbe(r,null);}
+     @Override public void onError(int error){if(probeCall==call)finishProbe(null,"Speech language query failed ("+error+").");}
+    });
+   }catch(Exception e){if(probeCall==call)finishProbe(null,"Speech support unavailable.");else call.reject("Speech support unavailable.");}
+  });
+ }
+ @PluginMethod public void requestSpeechModel(PluginCall call){
+  getActivity().runOnUiThread(()->{
+   if(paused||recognitionCall!=null||permissionCall!=null||probeCall!=null||Build.VERSION.SDK_INT<33||!SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())){call.reject("Model download unavailable or speech engine busy.");return;}
+   SpeechRecognizer temporary=null;try{temporary=SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());temporary.triggerModelDownload(languageIntent(call.getString("language","en-IN")));call.resolve(result("requested",true));}catch(Exception e){call.reject("Could not request model download.");}finally{if(temporary!=null)temporary.destroy();}
+  });
+ }
+ @PluginMethod public void checkTtsLanguage(PluginCall call){
+  getActivity().runOnUiThread(()->{
+   if(paused||recognitionCall!=null||pendingSpeech!=null){call.reject("Speech engine busy.");return;}
+   if(tts==null||!ttsReady){call.resolve(new JSObject().put("queryAvailable",false));return;}
+   try{Locale locale=Locale.forLanguageTag(call.getString("language","en-IN"));boolean local=false,network=false;
+    java.util.Set<Voice> voices=tts.getVoices();if(voices!=null)for(Voice v:voices){if(!v.getLocale().getLanguage().equals(locale.getLanguage())||v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))continue;if(v.isNetworkConnectionRequired())network=true;else local=true;}
+    call.resolve(new JSObject().put("queryAvailable",true).put("localVoice",local).put("networkVoice",network));
+   }catch(Exception e){call.reject("Voice inventory unavailable.");}
   });
  }
  private void finishRecognition(String transcript, String error) {
@@ -187,7 +235,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
   if (tts != null && ttsReady) tts.stop();
  }
  @PluginMethod public void stopSpeech(PluginCall call) { getActivity().runOnUiThread(() -> { stopSpeechInternal(); call.resolve(); }); }
- @Override protected void handleOnPause() { paused = true; finishRecognition(null, "Application inactive."); stopSpeechInternal(); }
+ @Override protected void handleOnPause() { paused = true; finishProbe(null,"Application inactive."); finishRecognition(null, "Application inactive."); stopSpeechInternal(); }
  @Override protected void handleOnResume() { paused = false; if(deferredRecognition!=null){PluginCall next=deferredRecognition;deferredRecognition=null;handler.removeCallbacks(permissionTimeout);startRecognition(next);} }
- @Override protected void handleOnDestroy() { handler.removeCallbacksAndMessages(null); ttsGeneration++; cancelPendingPermission(); finishRecognition(null, "Application closed."); stopSpeechInternal(); if (tts != null) { tts.shutdown(); tts = null; } ttsReady = false; }
+ @Override protected void handleOnDestroy() { finishProbe(null,"Application closed."); handler.removeCallbacksAndMessages(null); ttsGeneration++; cancelPendingPermission(); finishRecognition(null, "Application closed."); stopSpeechInternal(); if (tts != null) { tts.shutdown(); tts = null; } ttsReady = false; }
 }

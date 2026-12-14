@@ -19,7 +19,7 @@ export function useFaceTracking(isActive:boolean,sensitivity=0.07,threshold=0.38
   const tick=(now:number)=>{
    if(cancelled||!model)return;if(document.hidden){invalidate();stop();setStatus('Camera stopped — toggle camera to resume');return;}
    frame=requestAnimationFrame(tick);
-   if(video.readyState<2||video.currentTime===lastTime||now-lastFrame<50)return;
+   if(video.readyState<2||video.currentTime===lastTime||now-lastFrame<75)return;
    lastTime=video.currentTime;lastFrame=now;
    try{
     const result=model.detectForVideo(video,now),lm=result.faceLandmarks[0],cat=result.faceBlendshapes[0]?.categories;
