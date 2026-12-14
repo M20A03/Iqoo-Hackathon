@@ -1,57 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-import { Navbar } from "@/components/sections/Navbar";
-import { Hero } from "@/components/sections/Hero";
-import { Problem } from "@/components/sections/Problem";
-import { AppSection } from "@/components/sections/AppSection";
-import { OriginOSShowcase } from "@/components/sections/OriginOSShowcase";
-import { CaregiverHudSection } from "@/components/sections/CaregiverHudSection";
-import { IqooCommunitySection } from "@/components/sections/IqooCommunitySection";
-import { InteractiveSimulator } from "@/components/sections/InteractiveSimulator";
-import { HowItWorks } from "@/components/sections/HowItWorks";
-import { WhoItsFor } from "@/components/sections/WhoItsFor";
-import { Footer } from "@/components/sections/Footer";
-
-const title = "PulseEdge-OS (Sahayak) — Air-Gapped Medical Diagnostics & Zero-Touch Neuro-Accessibility | iQOO Hackathon 2026";
-const description =
-  "PulseEdge-OS is an air-gapped, multimodal medical diagnostic operating layer and zero-touch neuro-accessibility engine built for the Snapdragon NPU and OriginOS cross-device ecosystem.";
-
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: Index,
-});
-
-function Index() {
-  return (
-    <div className="min-h-dvh bg-background">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-[#f3a027] focus:px-4 focus:py-3 focus:text-base focus:font-extrabold focus:text-[#121b14]"
-      >
-        Skip to main content
-      </a>
-      <Navbar />
-      <main id="main">
-        <Hero />
-        <Problem />
-        <AppSection />
-        <OriginOSShowcase />
-        <IqooCommunitySection />
-        <CaregiverHudSection />
-        <InteractiveSimulator />
-        <HowItWorks />
-        <WhoItsFor />
-      </main>
-      <Footer />
-    </div>
-  );
-}
+import { ArrowUpRight, Mic, ScanFace, Eye, ToggleRight, MessageSquare, BookOpen, Calendar, ShieldCheck, Smartphone, Github, ArrowDown, CheckCircle2 } from "lucide-react";
+const repo="https://github.com/M20A03/Iqoo-Hackathon";
+const title="PulseEdge OS — Sahayak | Accessible Android companion";
+const description="A privacy-conscious assistive technology research project with voice, gesture and switch input. Explore the release candidate and current validation results.";
+export const Route=createFileRoute("/")({head:()=>({meta:[{title},{name:"description",content:description},{property:"og:title",content:title},{property:"og:description",content:description}]}),component:Index});
+const features=[
+ {title:"Voice & typed commands",text:"Speak or type supported actions. Android speech service availability depends on the device.",icon:Mic},
+ {title:"Face gestures",text:"Local camera model and calibration. Explicit camera activation.",icon:ScanFace},
+ {title:"Intentional blink",text:"Adjustable selection timing for experimental blink control.",icon:Eye},
+ {title:"Adaptive switch",text:"Keyboard-compatible switch scanning and adjustable dwell.",icon:ToggleRight},
+ {title:"Communication board",text:"Custom local phrases with user-requested speech.",icon:MessageSquare},
+ {title:"Reading desk",text:"Edit text and request spoken playback.",icon:BookOpen},
+ {title:"Daily planner",text:"Track local routines and tasks. No background alarms.",icon:Calendar},
+ {title:"Privacy preferences",text:"Optional account access and command history.",icon:ShieldCheck}
+];
+function Index(){return <div className="min-h-dvh bg-[#f5f7f6] text-[#192c30] font-sans">
+<a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-white">Skip to content</a>
+<header className="border-b border-[#dbe4e1] bg-white"><div className="mx-auto max-w-6xl flex flex-wrap items-center justify-between gap-4 px-5 py-5"><a href="/" className="flex items-center gap-3 font-bold text-xl tracking-tight"><span className="grid place-items-center w-10 h-10 rounded-xl bg-[#133d42] text-white"><ScanFace size={23}/></span>PulseEdge <span className="text-xs text-[#52646f]">OS</span></a><nav aria-label="Site navigation" className="flex flex-wrap gap-4 text-sm items-center"><a href="#features">Features</a><a href="#install">Install</a><a href="#privacy">Privacy</a><a href={repo} className="flex items-center gap-1"><Github size={18}/> Source</a></nav></div></header>
+<main id="main" className="mx-auto max-w-6xl px-5">
+<section className="grid lg:grid-cols-[1.25fr_1fr] items-center gap-8 py-16 sm:py-24"><div><p className="uppercase tracking-widest text-xs font-bold text-[#006b67]">Assistive technology · iQOO Hackathon</p><h1 className="mt-5 text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight">Control your device,<br/> your way.</h1><p className="mt-6 text-lg text-[#52646f] max-w-xl leading-relaxed">Sahayak combines voice, face, blink and switch input with practical daily accessibility tools. A research application built for people with diverse access needs.</p><div className="flex flex-wrap gap-3 mt-8"><a href="#install" className="inline-flex items-center gap-2 rounded-xl bg-[#006b67] px-6 py-4 text-white font-semibold">Android builds <ArrowDown size={18}/></a><a href={repo+"/blob/main/README.md"} className="inline-flex items-center gap-2 rounded-xl border border-[#b8c9c6] px-6 py-4 font-semibold">Documentation <ArrowUpRight size={18}/></a></div><p className="mt-5 text-sm text-[#52646f]">5.0 release candidate · APK verification pending</p></div><div className="bg-[#133d42] text-white rounded-3xl p-7 sm:p-10"><div className="flex gap-3 items-center text-[#c6e5e0]"><Smartphone size={24}/><span className="text-sm font-semibold">Android workspace</span></div><h2 className="text-3xl font-bold mt-8 tracking-tight">Designed around your abilities.</h2><div className="mt-8 space-y-4">{["Guest access","User-controlled camera and microphone","Typed-command fallback","Silent emergency options"].map(label=><div key={label} className="flex gap-3 items-center border-t border-white/20 pt-4"><CheckCircle2 size={20}/><span>{label}</span></div>)}</div><p className="mt-8 text-xs text-[#c6e5e0]">Feature overview — not an application screenshot or device test.</p></div></section>
+<section id="features" className="py-12 border-t border-[#dbe4e1]"><h2 className="text-3xl font-bold tracking-tight">Accessibility tools</h2><p className="mt-3 text-[#52646f]">Implemented in the release-candidate source. Hardware-dependent functions still require device verification.</p><div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">{features.map(f=><article key={f.title} className="bg-white border border-[#dbe4e1] rounded-2xl p-5"><f.icon size={24} className="text-[#006b67]"/><h3 className="mt-5 text-lg font-semibold">{f.title}</h3><p className="mt-2 text-sm text-[#52646f] leading-relaxed">{f.text}</p></article>)}</div></section>
+<section id="install" className="py-12 border-t border-[#dbe4e1]"><h2 className="text-3xl font-bold tracking-tight">Install and verify</h2><div className="mt-6 bg-white border border-[#dbe4e1] rounded-2xl p-6 sm:p-8"><p className="font-semibold text-lg">No stable production APK has been published yet.</p><p className="mt-3 text-[#52646f]">Open the Android workflow. If a run has succeeded, its artifact may contain a debug APK and SHA-256 checksum. GitHub sign-in may be required. Debug builds are intended for testing only; do not rely on them for emergencies or healthcare decisions.</p><a href={repo+"/actions/workflows/pulseedge-android.yml"} className="mt-6 inline-flex gap-2 items-center rounded-xl bg-[#006b67] text-white px-5 py-3 font-semibold">View Android validation <ArrowUpRight size={18}/></a><a href={repo+"/actions/workflows/pulseedge-web-smoke.yml"} className="ml-0 sm:ml-4 mt-4 inline-flex items-center gap-2 rounded-xl border border-[#b8c9c6] px-5 py-3 font-semibold">Browser test results <ArrowUpRight size={18}/></a></div></section>
+<section id="privacy" className="py-12 border-t border-[#dbe4e1] grid md:grid-cols-2 gap-6"><article className="bg-white p-6 rounded-2xl border border-[#dbe4e1]"><h2 className="text-2xl font-bold">Privacy & permissions</h2><p className="mt-4 text-[#52646f] leading-relaxed">Guest tools use local storage. Speech providers may require network access. Camera and microphone are opt-in. Community and account features may connect to Firebase. Local storage is not a certified encrypted medical vault.</p><a className="mt-5 inline-flex underline" href={repo+"/blob/main/V5-ENGINEERING.md"}>Engineering and privacy notes</a></article><article className="bg-white p-6 rounded-2xl border border-[#dbe4e1]"><h2 className="text-2xl font-bold">Research, not diagnosis</h2><p className="mt-4 text-[#52646f] leading-relaxed">The original stethoscope, PPG, sclera and caregiver scenarios are educational demonstrations, not validated clinical measurements. No automatic emergency call or siren is triggered. Use appropriate medical services when needed.</p></article></section>
+</main><footer className="border-t border-[#dbe4e1] px-5 py-8"><div className="mx-auto max-w-6xl flex flex-wrap justify-between gap-4 text-sm text-[#52646f]"><span>PulseEdge OS · Sahayak · research project</span><a href={repo}>Open source repository</a></div></footer></div>}

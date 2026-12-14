@@ -24,6 +24,7 @@ import com.getcapacitor.annotation.PermissionCallback;
 public class PulseEdgeDevicePlugin extends Plugin {
  private SpeechRecognizer recognizer;
  private PluginCall recognitionCall;
+ private PluginCall permissionCall;
  private TextToSpeech tts;
  private boolean ttsReady = false;
  private PluginCall pendingSpeech;
@@ -41,12 +42,20 @@ public class PulseEdgeDevicePlugin extends Plugin {
   getActivity().runOnUiThread(() -> { try { getActivity().startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); call.resolve(result("opened", true)); } catch (Exception e) { call.resolve(result("opened", false)); } });
  }
  @PluginMethod public void recognize(PluginCall call) {
-  if (getPermissionState("microphone") != PermissionState.GRANTED) { requestPermissionForAlias("microphone", call, "microphonePermission"); return; }
-  startRecognition(call);
+  getActivity().runOnUiThread(() -> {
+   if (paused || recognitionCall != null || permissionCall != null) { call.reject("Speech input unavailable or already active."); return; }
+   if (getPermissionState("microphone") != PermissionState.GRANTED) { permissionCall = call; requestPermissionForAlias("microphone", call, "microphonePermission"); return; }
+   startRecognition(call);
+  });
  }
  @PermissionCallback private void microphonePermission(PluginCall call) {
+  if (permissionCall != call) return;
+  permissionCall = null;
   if (getPermissionState("microphone") != PermissionState.GRANTED) { call.reject("Microphone permission denied. Use typed commands."); return; }
   startRecognition(call);
+ }
+ private void cancelPendingPermission() {
+  if (permissionCall != null) { PluginCall previous = permissionCall; permissionCall = null; previous.reject("Permission request cancelled. Tap microphone again when ready."); }
  }
  private void startRecognition(PluginCall call) {
   getActivity().runOnUiThread(() -> {
@@ -87,7 +96,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
   if (current != null) { if (transcript == null) current.reject(error); else { JSObject r = new JSObject(); r.put("transcript", transcript); current.resolve(r); } }
  }
  @PluginMethod public void cancelRecognition(PluginCall call) {
-  getActivity().runOnUiThread(() -> { finishRecognition(null, "Recognition cancelled."); call.resolve(); });
+  getActivity().runOnUiThread(() -> { cancelPendingPermission(); finishRecognition(null, "Recognition cancelled."); call.resolve(); });
  }
  @PluginMethod public void speak(PluginCall call) {
   getActivity().runOnUiThread(() -> {
@@ -119,7 +128,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
   if (tts != null && ttsReady) tts.stop();
  }
  @PluginMethod public void stopSpeech(PluginCall call) { getActivity().runOnUiThread(() -> { stopSpeechInternal(); call.resolve(); }); }
- @Override protected void handleOnPause() { paused = true; finishRecognition(null, "Application inactive."); stopSpeechInternal(); }
+ @Override protected void handleOnPause() { paused = true; cancelPendingPermission(); finishRecognition(null, "Application inactive."); stopSpeechInternal(); }
  @Override protected void handleOnResume() { paused = false; }
- @Override protected void handleOnDestroy() { finishRecognition(null, "Application closed."); stopSpeechInternal(); if (tts != null) { tts.shutdown(); tts = null; } ttsReady = false; }
+ @Override protected void handleOnDestroy() { cancelPendingPermission(); finishRecognition(null, "Application closed."); stopSpeechInternal(); if (tts != null) { tts.shutdown(); tts = null; } ttsReady = false; }
 }
