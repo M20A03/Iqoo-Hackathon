@@ -3,6 +3,7 @@ import {Volume2,VolumeX,Plus,Trash2} from 'lucide-react';
 import {getSetting,setSetting} from '../utils/storage';
 import {playSpeech,stopAudio} from '../hooks/useSpeechRecognition';
 import type {SupportedLangCode} from '../utils/languageDict';
+import {localePack} from '../utils/localePacks';
 import {recognizeImage} from '../utils/imageOCR';
 function useLocalList<T>(key:string,defaults:T[]){
  const [items,setItems]=useState<T[]>(defaults),[ready,setReady]=useState(false),[notice,setNotice]=useState('');
@@ -11,11 +12,12 @@ function useLocalList<T>(key:string,defaults:T[]){
  return {items,setItems,ready,notice};
 }
 export function CommunicationBoard({language}:{language:SupportedLangCode}){
- const {items,setItems,ready,notice}=useLocalList('communication-v1',['Yes','No','I need help','Please give me a moment','I need water']);
+ const {items,setItems,ready,notice}=useLocalList<string>('communication-v1',[]);
+ const pack=localePack(language);
  const [phrase,setPhrase]=useState(''),[status,setStatus]=useState('');
  useEffect(()=>stopAudio,[]);
  const speak=async(text:string)=>setStatus(await playSpeech(text,language)?'Speech requested.':'Speech is unavailable. Check your device voice settings.');
- return <section className="pe-panel"><h2>Express yourself</h2><p>Tap a phrase to speak it. Phrases are stored locally, not shared with a server. Use non-sensitive text.</p><div className="pe-grid">{items.map((text,i)=><div key={i} className="pe-phrase"><button type="button" className="pe-secondary" data-access-action="speak-phrase" onClick={()=>void speak(text)}><Volume2 size={18}/>{text}</button><button type="button" aria-label={'Remove phrase '+text} className="pe-icon" disabled={!ready} onClick={()=>setItems(v=>v.filter((_,j)=>j!==i))}><Trash2 size={18}/></button></div>)}</div><form className="pe-tool-form" onSubmit={e=>{e.preventDefault();const clean=phrase.trim();if(ready&&clean&&!items.includes(clean)&&items.length<50){setItems(v=>[...v,clean]);setPhrase('');}}}><label htmlFor="new-phrase">New phrase</label><input id="new-phrase" maxLength={160} value={phrase} onChange={e=>setPhrase(e.target.value)}/><button className="pe-primary" disabled={!ready||!phrase.trim()||items.includes(phrase.trim())||items.length>=50}><Plus size={18}/>Add phrase</button></form><button type="button" className="pe-secondary" data-access-action="stop-audio" onClick={()=>{stopAudio();setStatus('Audio stopped.');}}><VolumeX size={18}/>Stop audio</button><p role="status">{notice||status}</p></section>;
+ return <section className="pe-panel"><h2>{pack.home[1]}</h2><p>Select a phrase by your preferred input. Core phrases are local draft translations; voice availability depends on your device.</p><div className="pe-grid">{pack.phrases.map((text,i)=><button key={i} type="button" className="pe-secondary pe-aac" data-access-action={'aac-'+i} onClick={()=>void speak(text)}><Volume2 size={18}/>{text}</button>)}</div><h3>Custom phrases</h3><div className="pe-grid">{items.map((text,i)=><div key={i} className="pe-phrase"><button type="button" className="pe-secondary" data-access-action="speak-phrase" onClick={()=>void speak(text)}><Volume2 size={18}/>{text}</button><button type="button" aria-label={'Remove phrase '+text} className="pe-icon" disabled={!ready} onClick={()=>setItems(v=>v.filter((_,j)=>j!==i))}><Trash2 size={18}/></button></div>)}</div><form className="pe-tool-form" onSubmit={e=>{e.preventDefault();const clean=phrase.trim();if(ready&&clean&&!items.includes(clean)&&items.length<50){setItems(v=>[...v,clean]);setPhrase('');}}}><label htmlFor="new-phrase">New phrase</label><input id="new-phrase" maxLength={160} value={phrase} onChange={e=>setPhrase(e.target.value)}/><button className="pe-primary" disabled={!ready||!phrase.trim()||items.includes(phrase.trim())||items.length>=50}><Plus size={18}/>Add phrase</button></form><button type="button" className="pe-secondary" data-access-action="stop-audio" onClick={()=>{stopAudio();setStatus('Audio stopped.');}}><VolumeX size={18}/>Stop audio</button><p role="status">{notice||status}</p></section>;
 }
 export function ReadingDesk({language}:{language:SupportedLangCode}){
  const [text,setText]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);

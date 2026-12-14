@@ -1,3 +1,4 @@
+import {canonicalCommand} from './localePacks.ts';
 /** Deterministic parser for explicitly supported actions. No external NLP runtime. */
 export interface Command {
  action:string;
@@ -14,10 +15,11 @@ const READ=['स्क्रीन पढ़ो','ಸ್ಕ್ರೀನ್ ಓ�
 const unknown=():Command=>({action:'UNKNOWN',confidence:0});
 export function parseCommand(transcript:string):Command{
  if(typeof transcript!=='string'||!transcript.trim()||transcript.length>1000)return unknown();
- const text=transcript.normalize('NFKC').trim().replace(/^please\s+/i,'').replace(/[.!?]+$/,'').trim();
+ const text=canonicalCommand(transcript).normalize('NFKC').trim().replace(/^please\s+/i,'').replace(/[.!?।؟]+$/,'').trim();
  const lower=text.toLowerCase().replace(/\s+/g,' ');
  if(OPEN_WHATSAPP.includes(lower))return {action:'OPEN_APP',target:'whatsapp',confidence:1};
  if(READ.includes(lower))return {action:'READ_SCREEN',confidence:1};
+ const phrase=lower.match(/^speak phrase (\\d{1,2})$/);if(phrase&&Number(phrase[1])<12)return {action:'SPEAK_PHRASE',target:phrase[1],confidence:1};
  const exact:Record<string,string>={
   'back':'BACK','go back':'BACK','go home':'HOME','home screen':'HOME',
   'scroll down':'SCROLL_DOWN','scroll up':'SCROLL_UP','read screen':'READ_SCREEN','read text':'READ_SCREEN','read this':'READ_SCREEN','read aloud':'READ_SCREEN','read everything':'READ_SCREEN',

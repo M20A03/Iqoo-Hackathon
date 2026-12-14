@@ -1,14 +1,14 @@
 import {useEffect,useRef,useState} from 'react';
 import {useFaceTracking} from '../hooks/useFaceTracking';
-export default function CameraInput({mode,onNext,onPrevious,onSelect,onReady}:{mode:'blink'|'face';onNext:()=>void;onPrevious:()=>void;onSelect:()=>void;onReady:(ready:boolean)=>void}){
+export default function CameraInput({mode,onNext,onPrevious,onSelect,onReady,onHolding}:{mode:'blink'|'face';onNext:()=>void;onPrevious:()=>void;onSelect:()=>void;onReady:(ready:boolean)=>void;onHolding:(v:boolean)=>void}){
  const [threshold,setThreshold]=useState(.38),[hold,setHold]=useState(1000);
  const {status,gestures,videoRef,isMockMode,calibration,recalibrate}=useFaceTracking(true,.07,threshold);
- const action=useRef({onNext,onPrevious,onSelect});action.current={onNext,onPrevious,onSelect};
+ const action=useRef({onNext,onPrevious,onSelect,onHolding});action.current={onNext,onPrevious,onSelect,onHolding};
  const armed=useRef(false),start=useRef(0),last=useRef(0);
  const ready=!isMockMode&&status==='Camera ready — calibrated';
- useEffect(()=>{onReady(ready);if(!ready){armed.current=false;start.current=0;}},[ready,onReady]);
+ useEffect(()=>{onReady(ready);if(!ready){armed.current=false;start.current=0;action.current.onHolding(false);}},[ready,onReady]);
  useEffect(()=>{if(!ready)return;const now=performance.now();
- if(mode==='blink'){if(gestures.blinkBoth){if(armed.current&&!start.current)start.current=now;return;}if(start.current&&now-start.current>=hold&&now-start.current<8000&&now-last.current>1200){last.current=now;action.current.onSelect();}start.current=0;armed.current=true;return;}
+ if(mode==='blink'){if(gestures.blinkBoth){if(armed.current&&!start.current){start.current=now;action.current.onHolding(true);}return;}if(start.current&&now-start.current>=hold&&now-start.current<8000&&now-last.current>1200){last.current=now;action.current.onSelect();}start.current=0;action.current.onHolding(false);armed.current=true;return;}
  if(gestures.blinkBoth){armed.current=false;return;}
  const fn=gestures.winkLeft?'onPrevious':gestures.winkRight?'onNext':gestures.smile?'onSelect':null;
  if(!fn){armed.current=true;return;}if(!armed.current)return;
