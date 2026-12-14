@@ -348,6 +348,7 @@ export const localePack=(code:string)=>Object.prototype.hasOwnProperty.call(loca
 export const normalise=(text:string)=>text.normalize('NFKC').toLowerCase().trim().replace(/[.!?।؟।]+$/u,'').trim().replace(/\s+/g,' ');
 const canonical=['go home','open communication board','open whatsapp','stop audio'];
 const aliases=new Map<string,string>();
-for(const pack of Object.values(localePacks)){pack.cmd.forEach((v,i)=>aliases.set(normalise(v),canonical[i]));pack.phrases.forEach((v,i)=>aliases.set(normalise(v),'speak phrase '+i));}
+const daily=['open communication board','open trusted contacts','open app shortcuts','open planner','open reading desk','open device controls','open assistance options','open pulseedge settings','open keyboard'];
+for(const pack of Object.values(localePacks)){pack.home.slice(1).forEach((v,i)=>aliases.set(normalise(v),daily[i]));pack.cmd.forEach((v,i)=>aliases.set(normalise(v),canonical[i]));pack.phrases.forEach((v,i)=>aliases.set(normalise(v),'speak phrase '+i));}
 for(const [a,b] of [['whatsapp kholo','open whatsapp'],['whatsapp open pannu','open whatsapp'],['whatsapp open maadi','open whatsapp'],['whatsapp chalu karo','open whatsapp'],['youtube chalu karo','open youtube'],['youtube open maadi','open youtube'],['phone open cheyyi','open phone'],['mujhe pani chahiye','speak phrase 2'],['मुझे पानी चाहिए','speak phrase 2']])aliases.set(a,b);
 export function canonicalCommand(text:string){if(typeof text!=='string'||text.length>1000)return text;return aliases.get(normalise(text))||text;}

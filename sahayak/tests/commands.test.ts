@@ -30,3 +30,6 @@ test('draft locale packs use consistent phrase slots and coverage',()=>{assert.e
 
 import {characterGroups,scriptsFor,removeCharacter} from '../src/utils/scriptKeyboard.ts';
 test('script groups cover every scheduled-language profile',()=>{for(const lang of ['en','hi','mr','ne','sa','brx','doi','kok','mai','as','bn','gu','pa','or','ta','te','kn','ml','ur','ks','sd','mni','sat'])assert.ok(characterGroups(scriptsFor(lang)[0]).length>0,lang);assert.equal(removeCharacter('a𑄃'),'a');assert.ok(characterGroups('Tamil').flat().includes('அ'));});
+
+import {calibratedThreshold,signalRange} from '../src/utils/faceSignals.ts';
+test('personal calibration rejects very small movement and uses measured range',()=>{assert.equal(calibratedThreshold('smile',.03),null);assert.equal(calibratedThreshold('smile',.6),.33);assert.ok(Math.abs(signalRange('winkLeft',{...zeroScores,left:.7},{...zeroScores,left:.2})-.5)<1e-6);const result=classifyFace({...zeroScores,smile:.18},zeroScores,.07,.38,{smile:.12});assert.equal(result.smile,true);});

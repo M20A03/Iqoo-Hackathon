@@ -1,12 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
 import {FaceLandmarker,FilesetResolver} from '@mediapipe/tasks-vision';
-import {classifyFace,zeroScores,type FaceScores} from '../utils/faceSignals';
+import {classifyFace,zeroScores,type FaceScores,type PersonalThresholds} from '../utils/faceSignals';
 export type FaceGestures=ReturnType<typeof classifyFace>;
 const neutral=():FaceGestures=>({smile:false,headNodDown:false,headTiltUp:false,headLeft:false,headRight:false,winkLeft:false,winkRight:false,blinkBoth:false});
-export function useFaceTracking(isActive:boolean,sensitivity=0.07,threshold=0.38){
+export function useFaceTracking(isActive:boolean,sensitivity=0.07,threshold=0.38,personal:PersonalThresholds={}){
  const videoRef=useRef<HTMLVideoElement|null>(null);
  const [status,setStatus]=useState('Preparing camera'),[gestures,setGestures]=useState(neutral),[scores,setScores]=useState<FaceScores>(zeroScores),[isMockMode,setIsMockMode]=useState(false),[calibration,setCalibration]=useState(0);
- const config=useRef({sensitivity,threshold});config.current={sensitivity,threshold};
+ const [baseline,setBaseline]=useState<FaceScores>(zeroScores);
+ const config=useRef({sensitivity,threshold,personal});config.current={sensitivity,threshold,personal};
  const reset=useRef(0);
  useEffect(()=>{
   if(!isActive)return;const video=videoRef.current;if(!video)return;
@@ -30,8 +31,8 @@ export function useFaceTracking(isActive:boolean,sensitivity=0.07,threshold=0.38
     const current={left:score('eyeBlinkLeft'),right:score('eyeBlinkRight'),smile:(score('mouthSmileLeft')+score('mouthSmileRight'))/2,pitch:(lm[1].y-(lm[234].y+lm[454].y)/2)/height,yaw:(lm[1].x-(lm[234].x+lm[454].x)/2)/height};
     if(now-lastScores>200){lastScores=now;setScores(current);}
     if(epoch!==reset.current){epoch=reset.current;invalidate();}
-    if(samples<24){publish(neutral());if(current.left>0.55||current.right>0.55){setStatus('Open your eyes and relax for calibration');return;}for(const k of Object.keys(base) as (keyof FaceScores)[])base[k]=(base[k]*samples+current[k])/(samples+1);samples++;setCalibration(Math.round(samples/24*100));setStatus(samples===24?'Camera ready — calibrated':'Hold a comfortable neutral pose');return;}
-    publish(classifyFace(current,base,config.current.sensitivity,config.current.threshold));
+    if(samples<24){publish(neutral());for(const k of Object.keys(base) as (keyof FaceScores)[])base[k]=(base[k]*samples+current[k])/(samples+1);samples++;if(samples===24)setBaseline({...base});setCalibration(Math.round(samples/24*100));setStatus(samples===24?'Camera ready — calibrated':'Hold a comfortable neutral pose');return;}
+    publish(classifyFace(current,base,config.current.sensitivity,config.current.threshold,config.current.personal));
    }catch{fail('Camera inference failed. Turn camera off and retry.');}
   };
   void(async()=>{try{
@@ -47,5 +48,5 @@ export function useFaceTracking(isActive:boolean,sensitivity=0.07,threshold=0.38
   }catch(err){if(!cancelled)fail(err instanceof DOMException&&err.name==='NotAllowedError'?'Camera permission denied. Use manual or switch controls.':'Camera or local model unavailable. Retry or use switch controls.');}})();
   return()=>{cancelled=true;stop();};
  },[isActive]);
- return {status,gestures,videoRef,isMockMode,scores,calibration,recalibrate:()=>{reset.current++;}};
+ return {status,gestures,videoRef,isMockMode,scores,baseline,calibration,recalibrate:()=>{reset.current++;}};
 }
