@@ -18,3 +18,5 @@ Alpha.2 rollback c6381c5585f2b49c1f13265ec109381865af352d passed Android 4939102
 Baseline 28870febbb07f08183c265bf97decb8d6316ce91 passed Android 49417929747, browser 49417929690 and API 30/35/36 emulator 49418246816. Added native share-sheet preview and optional selection haptic feedback with no permission changes. Candidate CI and physical chooser/haptic verification required; production remains blocked by external acceptance gates. Preserve passing baseline artifact.
 
 Baseline c70f93a311fe2b5425dd33c7d339011685a50b05 passed Android 49419617275, browser 49419617280 and emulator 49419957385. New contact picker, speech preference, hardware inventory and AAC/composer changes require exact-commit validation. No claim of full engineering or production completion.
+
+See FINAL-COMPLETION-MATRIX.md for exact scoped feature status, MANUAL-PHONE-ACCEPTANCE.md for owner testing, and the engineering-vs-production distinction in ENGINEERING-LOOP.md. Latest document import increment and AAC changes require current CI validation.

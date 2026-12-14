@@ -4,3 +4,5 @@ Baseline npm audit: 4 critical, 39 high, 7 moderate, total 50. Most entries incl
 
 ## Reconstruction and migration update
 The non-force candidate 49369945137 reported zero critical and four high production dependency findings; Firebase major migration was required. Isolated aligned candidate 49374588006 passed clean install, parser tests, TypeScript/Vite, native Gradle debug compilation and production npm audit with 0 total findings. Exact package files transferred by hash and promoted. This does not prove application security or cover dev dependencies, Gradle advisories, physical devices or Firebase production rule enforcement. Main exact-commit re-audit is required.
+
+Native-first increments use bounded selected contact/document URI reads, foreground explicit clipboard import, confirmation before sharing or replacing text, no READ_CONTACTS/broad storage permission, and opt-in local TTS. New candidate security audit pending; no claim that earlier npm results cover native or current code.
