@@ -41,3 +41,6 @@ test('exact mixed-language app commands cover more than WhatsApp',()=>{assert.eq
 
 import {validateSpeechPreferences} from '../src/utils/speechPreferences.ts';
 test('speech preference bounds and privacy flag',()=>{assert.deepEqual(validateSpeechPreferences({rate:0.6,pitch:1.2,localOnly:true}),{rate:0.6,pitch:1.2,localOnly:true});assert.deepEqual(validateSpeechPreferences({rate:99,pitch:NaN,localOnly:'yes'}),{rate:0.9,pitch:1,localOnly:false});});
+
+import {editMessage,initialEditor} from '../src/utils/messageEditor.ts';
+test('message composition supports unicode cursor editing and undo',()=>{let e=editMessage(initialEditor,{type:'insert',value:'aᱫb'});e=editMessage(e,{type:'left'});e=editMessage(e,{type:'backspace'});assert.equal(e.text,'ab');assert.equal(e.cursor,1);e=editMessage(e,{type:'undo'});assert.equal(e.text,'aᱫb');assert.equal(e.cursor,2);e=editMessage(e,{type:'insert',value:'க'});assert.equal(e.text,'aᱫகb');e=editMessage(e,{type:'clear'});assert.equal(e.text,'');assert.equal(editMessage(e,{type:'undo'}).text,'aᱫகb');});

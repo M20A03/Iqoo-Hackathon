@@ -224,6 +224,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
   PluginCall call = pendingSpeech; pendingSpeech = null;
   if (call == null) return;
   if (tts == null || paused) { call.reject("Speech unavailable."); return; }
+  try{
   Locale requested=Locale.forLanguageTag(call.getString("language", "en-IN"));
   int language = tts.setLanguage(requested);
   if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) { call.reject("Speech language unavailable. Install a voice in Android settings."); return; }
@@ -240,6 +241,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
   tts.setSpeechRate(rate);tts.setPitch(pitch);
   int code = tts.speak(call.getString("text", ""), TextToSpeech.QUEUE_FLUSH, null, "pulseedge-" + System.nanoTime());
   if (code == TextToSpeech.SUCCESS) call.resolve(result("started", true)); else call.reject("Speech engine could not start.");
+  }catch(Exception e){call.reject("Speech engine or installed voice unavailable.");}
  }
  private void stopSpeechInternal() {
   if (pendingSpeech != null) { PluginCall previous = pendingSpeech; pendingSpeech = null; previous.reject("Speech cancelled."); }
