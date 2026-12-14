@@ -1,4 +1,4 @@
-import { Volume2, Sparkles } from 'lucide-react';
+import { Volume2, CheckCircle2 } from 'lucide-react';
 import { speakText } from '../hooks/useSpeechRecognition';
 
 interface AIResponseProps {
@@ -14,9 +14,9 @@ export function AIResponse({ message, action }: AIResponseProps) {
       <div className="flex justify-between items-center pb-2 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <div className="p-2 bg-sky-50 text-sky-600 rounded-xl">
-            <Sparkles size={16} />
+            <CheckCircle2 size={16} />
           </div>
-          <h2 className="text-sm font-black text-slate-900 font-display">Neural Engine Output</h2>
+          <h2 className="text-sm font-black text-slate-900 font-display">Command result</h2>
         </div>
         {action && (
           <span className="text-[10px] bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-0.5 rounded-full font-black uppercase tracking-wider font-mono">

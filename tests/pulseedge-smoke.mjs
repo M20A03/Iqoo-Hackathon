@@ -12,7 +12,7 @@ try{
   try {
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   await page.getByTestId('go-voice').waitFor();
-  for(const id of ['voice','face','eye','switch','hybrid','shortcuts','diagnostics','pharma','vault','assistant','caregiver','iqoo']){
+  for(const id of ['voice','face','eye','switch','hybrid','shortcuts','diagnostics','pharma','vault','assistant','caregiver','iqoo','communication','reading','planner']){
    await page.getByTestId('go-'+id).click();
    await page.waitForFunction(id=>location.hash==='#'+id,id);
    assert.equal(await page.getByText('PulseEdge could not open this screen',{exact:true}).count(),0,id+' crashed');
@@ -27,6 +27,9 @@ try{
     await page.getByRole('button',{name:'Start Auto-Scan'}).click();
     await page.getByRole('button',{name:'Stop Scanning'}).click();
    }
+   if(id==='communication'){await page.locator('#new-phrase').fill('Test phrase');await page.getByRole('button',{name:'Add phrase'}).click();await page.getByRole('button',{name:'Remove phrase Test phrase'}).waitFor();await page.getByRole('button',{name:'Remove phrase Test phrase'}).click();}
+   if(id==='reading'){await page.locator('#reading-text').fill('Testing text');assert.equal(await page.getByRole('button',{name:'Read aloud',exact:true}).isEnabled(),true);}
+   if(id==='planner'){await page.locator('#task-label').fill('Test task');await page.locator('#task-date').fill('2026-12-20');await page.getByRole('button',{name:'Add task'}).click();await page.getByRole('button',{name:'Remove task Test task'}).waitFor();await page.getByRole('button',{name:'Remove task Test task'}).click();}
    if(id==='diagnostics')assert.equal(await page.getByText('Synthesize Breath Sound',{exact:true}).count(),0);
    await page.getByRole('button',{name:'Back to overview'}).click();
    await page.getByTestId('go-voice').waitFor();
@@ -38,9 +41,12 @@ try{
   assert.equal(await dialog.count(),0);
   await page.goto('http://127.0.0.1:4173/#settings');
   await page.getByRole('checkbox',{name:/Large controls/i}).check();
+  await page.getByLabel('Workspace theme').selectOption('dark');
   await page.waitForTimeout(400);
   await page.reload();
   await page.waitForFunction(()=>document.body.classList.contains('large-controls'));
+  await page.waitForFunction(()=>document.documentElement.dataset.peTheme==='dark');
+  await page.getByLabel('Workspace theme').selectOption('light');
   await page.getByRole('checkbox',{name:/Large controls/i}).uncheck();
   await page.getByRole('button',{name:'Back to overview'}).click();
   await page.getByTestId('go-voice').waitFor();

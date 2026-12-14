@@ -1,16 +1,37 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { SUPPORTED_INDIAN_LANGUAGES, SupportedLangCode } from '../utils/languageDict';
+import {useState,useCallback,useRef,useEffect} from 'react';
+import {Capacitor} from '@capacitor/core';
+import {SUPPORTED_INDIAN_LANGUAGES, type SupportedLangCode} from '../utils/languageDict';
+import {Device} from '../utils/deviceBridge';
+
+export function stopAudio(){if('speechSynthesis' in window)window.speechSynthesis.cancel();if(Capacitor.isNativePlatform())void Device.stopSpeech().catch(()=>{});}
+export async function playSpeech(text:string,langCode:SupportedLangCode='en'):Promise<boolean>{
+ const clean=text.trim().slice(0,4000);if(!clean||document.hidden)return false;
+ const language=SUPPORTED_INDIAN_LANGUAGES[langCode]?.speechCode||'en-IN';
+ try{if(Capacitor.isNativePlatform())return (await Device.speak({text:clean,language})).started;
+ if(!('speechSynthesis' in window))return false;
+ window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(clean);u.lang=language;u.rate=0.9;window.speechSynthesis.speak(u);return true;
+ }catch{return false;}
+}
+export function speakText(text:string,langCode:SupportedLangCode='en'){void playSpeech(text,langCode);}
 export function useSpeechRecognition(langCode:SupportedLangCode='en'){
  const [isListening,setIsListening]=useState(false),[transcript,setTranscript]=useState(''),[error,setError]=useState<string|null>(null);
- const ref=useRef<any>(null);
- const stopListening=useCallback(()=>{try{ref.current?.stop()}catch{setIsListening(false)}},[]);
- useEffect(()=>{setIsListening(false);return()=>{const r=ref.current;ref.current=null;if(r){r.onresult=null;r.onend=null;r.onerror=null;r.onstart=null;try{r.abort()}catch{/* already stopped */}}};},[langCode]);
- useEffect(()=>{const hide=()=>{if(document.hidden){const r=ref.current;ref.current=null;if(r){r.onresult=null;r.onend=null;r.onerror=null;r.onstart=null;try{r.abort()}catch{/* already stopped */}}setTranscript('');setIsListening(false);}};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[]);
+ const ref=useRef<any>(null),nativeActive=useRef(false),generation=useRef(0);
+ const cancel=useCallback(()=>{generation.current++;const r=ref.current;ref.current=null;if(r){r.onresult=null;r.onend=null;r.onerror=null;r.onstart=null;try{r.abort()}catch{/* stopped */}}if(nativeActive.current){nativeActive.current=false;void Device.cancelRecognition().catch(()=>{});}},[]);
+ const stopListening=useCallback(()=>{cancel();setTranscript('');setIsListening(false);},[cancel]);
+ useEffect(()=>{setIsListening(false);return cancel;},[langCode,cancel]);
+ useEffect(()=>{const hide=()=>{if(document.hidden)stopListening();};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[stopListening]);
  const startListening=useCallback(()=>{
-  if(ref.current||document.hidden)return;
+  if(ref.current||nativeActive.current||document.hidden)return;
+  setTranscript('');setError(null);
+  const language=SUPPORTED_INDIAN_LANGUAGES[langCode]?.speechCode||'en-IN';
+  if(Capacitor.isNativePlatform()){
+   const token=++generation.current;nativeActive.current=true;setIsListening(true);
+   void Device.recognize({language}).then(r=>{if(token===generation.current&&!document.hidden)setTranscript(r.transcript||'');}).catch(e=>{if(token===generation.current)setError(e?.message||'Native speech unavailable. Use typed commands.');}).finally(()=>{if(token===generation.current){nativeActive.current=false;setIsListening(false);}});
+   return;
+  }
   const API=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
   if(!API){setError('Speech recognition is unavailable on this device. Use typed commands.');return;}
-  setTranscript('');setError(null);const r=new API();ref.current=r;r.continuous=false;r.interimResults=false;r.lang=SUPPORTED_INDIAN_LANGUAGES[langCode]?.speechCode||'en-IN';
+  stopAudio();const r=new API();ref.current=r;r.continuous=false;r.interimResults=false;r.lang=language;
   r.onstart=()=>{if(ref.current===r)setIsListening(true)};
   r.onresult=(e:any)=>{if(ref.current===r)setTranscript(e.results[e.resultIndex]?.[0]?.transcript||'')};
   r.onerror=(e:any)=>{if(ref.current===r){setError(e.error||'Microphone unavailable');setTranscript('');setIsListening(false);ref.current=null}};
@@ -19,7 +40,4 @@ export function useSpeechRecognition(langCode:SupportedLangCode='en'){
  },[langCode]);
  const resetTranscript=useCallback(()=>setTranscript(''),[]);
  return {isListening,transcript,error,startListening,stopListening,resetTranscript};
-}
-export function speakText(text:string,langCode:SupportedLangCode='en'){
- if('speechSynthesis' in window&&text.trim()){window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang=SUPPORTED_INDIAN_LANGUAGES[langCode]?.speechCode||'en-IN';utterance.rate=0.9;window.speechSynthesis.speak(utterance);}
 }

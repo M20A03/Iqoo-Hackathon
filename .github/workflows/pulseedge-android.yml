@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: pulseedge-v4.1-debug-apk
+          name: pulseedge-v5-rc1-debug-apk
           path: |
             sahayak/android/app/build/outputs/apk/debug/app-debug.apk
             sahayak/android/app/build/outputs/apk/debug/SHA256SUMS.txt

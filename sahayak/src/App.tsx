@@ -1,35 +1,38 @@
-import {useState,useEffect,useCallback,useRef} from 'react';
-import {Activity,Home,ScanFace,Eye,Mic,ToggleRight,Pill,FolderHeart,Bot,Settings,History,Grid,HeartPulse,Gamepad2,HelpCircle,Phone,ArrowLeft,VolumeX,ChevronRight,Menu,X,LogIn,LogOut} from 'lucide-react';
+import {useState,useEffect,useCallback,useRef,lazy,Suspense} from 'react';
+import {Activity,Home,ScanFace,Eye,Mic,ToggleRight,Pill,FolderHeart,Bot,Settings,History,Grid,HeartPulse,Gamepad2,HelpCircle,MessageSquare,BookOpen,Calendar,Phone,ArrowLeft,VolumeX,ChevronRight,Menu,X,LogIn,LogOut} from 'lucide-react';
 import {onAuthStateChanged, type User} from 'firebase/auth';
 import {auth,signOut} from './utils/firebase';
 import {AuthComponent} from './components/AuthComponent';
 import type {ControlMode} from './components/ModeSelector';
-import {ScanComponent} from './components/ScanComponent';
-import {FaceTracker} from './components/FaceTracker';
-import {EyeTracking} from './components/EyeTracking';
+const ScanComponent=lazy(()=>import('./components/ScanComponent').then(m=>({default:m.ScanComponent})));
+const FaceTracker=lazy(()=>import('./components/FaceTracker').then(m=>({default:m.FaceTracker})));
+const EyeTracking=lazy(()=>import('./components/EyeTracking').then(m=>({default:m.EyeTracking})));
 import {SwitchControl} from './components/SwitchControl';
 import {VoiceComponent} from './components/VoiceComponent';
 import {AIResponse as AIResponseView} from './components/AIResponse';
 import {UniversalAppLauncher} from './components/UniversalAppLauncher';
 import {SavedItems} from './components/SavedItems';
-import {HelpDesk} from './components/HelpDesk';
-import {DiagnosticsComponent} from './components/DiagnosticsComponent';
-import {CaregiverDashboard} from './components/CaregiverDashboard';
+const HelpDesk=lazy(()=>import('./components/HelpDesk').then(m=>({default:m.HelpDesk})));
+const DiagnosticsComponent=lazy(()=>import('./components/DiagnosticsComponent').then(m=>({default:m.DiagnosticsComponent})));
+const CaregiverDashboard=lazy(()=>import('./components/CaregiverDashboard').then(m=>({default:m.CaregiverDashboard})));
 import {EmergencySosModal} from './components/EmergencySosModal';
-import {IqooCommunityHub} from './components/IqooCommunityHub';
-import {FamilyHealthVault} from './components/FamilyHealthVault';
-import {SunoSahayakAssistant} from './components/SunoSahayakAssistant';
+const IqooCommunityHub=lazy(()=>import('./components/IqooCommunityHub').then(m=>({default:m.IqooCommunityHub})));
+const FamilyHealthVault=lazy(()=>import('./components/FamilyHealthVault').then(m=>({default:m.FamilyHealthVault})));
+const SunoSahayakAssistant=lazy(()=>import('./components/SunoSahayakAssistant').then(m=>({default:m.SunoSahayakAssistant})));
 import {HumanOnboardingWizard} from './components/HumanOnboardingWizard';
 import {SUPPORTED_INDIAN_LANGUAGES,type SupportedLangCode} from './utils/languageDict';
 import {useLocalAI} from './hooks/useLocalAI';
-import {speakText} from './hooks/useSpeechRecognition';
+import {speakText,stopAudio} from './hooks/useSpeechRecognition';
 import {useSilentSpeech} from './hooks/useSilentSpeech';
 import type {AIResponse as LocalAIResponse} from './utils/localAI';
 import {executeDeepLink} from './utils/deepLinks';
 import {saveItem,getSetting,setSetting} from './utils/storage';
 import {RecoveryBoundary} from './components/RecoveryBoundary';
+import {CommunicationBoard,ReadingDesk,DailyPlanner} from './components/DailyTools';
+import {Capacitor} from '@capacitor/core';
+import {Device} from './utils/deviceBridge';
 
-type Page='home'|ControlMode|'shortcuts'|'history'|'caregiver'|'settings'|'help';
+type Page='home'|ControlMode|'shortcuts'|'history'|'caregiver'|'settings'|'help'|'communication'|'reading'|'planner';
 const pages=[
  {id:'home',title:'Overview',description:'Your workspace',icon:Home},
  {id:'voice',title:'Voice control',description:'Speak or type commands',icon:Mic},
@@ -46,15 +49,20 @@ const pages=[
  {id:'iqoo',title:'iQOO lab',description:'Experimental use cases',icon:Gamepad2},
  {id:'history',title:'Activity history',description:'Local saved command types',icon:History},
  {id:'help',title:'Help',description:'Support and community',icon:HelpCircle},
- {id:'settings',title:'Settings',description:'Language, privacy and access',icon:Settings}
+ {id:'settings',title:'Settings',description:'Language, privacy and access',icon:Settings},
+ {id:'communication',title:'Communication board',description:'Speak prepared or custom phrases',icon:MessageSquare},
+ {id:'reading',title:'Reading desk',description:'Paste, edit and read text aloud',icon:BookOpen},
+ {id:'planner',title:'Daily planner',description:'Local routines and tasks',icon:Calendar}
 ] as const;
 function readPage():Page{const p=window.location.hash.slice(1);return pages.some(x=>x.id===p)?p as Page:'home';}
-function stopSpeech(){if('speechSynthesis' in window)window.speechSynthesis.cancel();}
+const stopSpeech=stopAudio;
 function App(){
  const [page,setPage]=useState<Page>(readPage);
  const [menuOpen,setMenuOpen]=useState(false),[showSOS,setShowSOS]=useState(false),[showGuide,setShowGuide]=useState(false),[showAuth,setShowAuth]=useState(false);
  const [user,setUser]=useState<User|null>(null),[online,setOnline]=useState(navigator.onLine);
  const [language,setLanguage]=useState<SupportedLangCode>('en'),[large,setLarge]=useState(false),[history,setHistory]=useState(false),[ready,setReady]=useState(false);
+ const [theme,setTheme]=useState<'light'|'dark'|'contrast'>('light');
+ const [nativeStatus,setNativeStatus]=useState('');
  const [breath,setBreath]=useState(false),[camera,setCamera]=useState<'face'|'eye'>('face'),[cameraEnabled,setCameraEnabled]=useState(false);
  const [refresh,setRefresh]=useState(0),[latest,setLatest]=useState<LocalAIResponse|null>(null),[ocr,setOcr]=useState('');
  const last=useRef({text:'',at:0});
@@ -66,11 +74,17 @@ function App(){
  useEffect(()=>{const change=()=>{session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);setLatest(null);setOcr('');setMenuOpen(false);setPage(readPage());window.scrollTo(0,0)};window.addEventListener('hashchange',change);window.addEventListener('popstate',change);return()=>{window.removeEventListener('hashchange',change);window.removeEventListener('popstate',change);};},[]);
  useEffect(()=>{const change=()=>setOnline(navigator.onLine);window.addEventListener('online',change);window.addEventListener('offline',change);const hide=()=>{if(document.hidden){session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);}};document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('online',change);window.removeEventListener('offline',change);document.removeEventListener('visibilitychange',hide);};},[]);
  useEffect(()=>{try{return onAuthStateChanged(auth,u=>{setUser(u);if(u)setShowAuth(false)},()=>setUser(null));}catch{return undefined;}},[]);
- useEffect(()=>{let live=true;void getSetting('workspace-preferences-v3').then(v=>{if(live&&v){if(Object.keys(SUPPORTED_INDIAN_LANGUAGES).includes(v.language))setLanguage(v.language);setLarge(v.largeControls===true);setHistory(v.rememberHistory===true);}}).catch(()=>{}).finally(()=>{if(live)setReady(true)});return()=>{live=false};},[]);
- useEffect(()=>{if(ready)void setSetting('workspace-preferences-v3',{language,largeControls:large,rememberHistory:history}).catch(()=>{});},[ready,language,large,history]);
+ useEffect(()=>{let live=true;void getSetting('workspace-preferences-v3').then(v=>{if(live&&v){if(Object.keys(SUPPORTED_INDIAN_LANGUAGES).includes(v.language))setLanguage(v.language);setLarge(v.largeControls===true);setHistory(v.rememberHistory===true);if(['light','dark','contrast'].includes(v.theme))setTheme(v.theme);}}).catch(()=>{}).finally(()=>{if(live)setReady(true)});return()=>{live=false};},[]);
+ useEffect(()=>{if(ready)void setSetting('workspace-preferences-v3',{language,largeControls:large,rememberHistory:history,theme}).catch(()=>{});},[ready,language,large,history,theme]);
+ useEffect(()=>{document.documentElement.dataset.peTheme=theme;return()=>{delete document.documentElement.dataset.peTheme}},[theme]);
  useEffect(()=>{document.body.classList.toggle('large-controls',large);return()=>document.body.classList.remove('large-controls');},[large]);
  const openEmergency=useCallback(()=>{session.current++;blocked.current=true;stopSpeech();setCameraEnabled(false);setBreath(false);setShowSOS(true)},[]);
  const handleCommand=useCallback(async(input:string)=>{const text=input.trim();if(!text||blocked.current||document.hidden)return;const activeSession=session.current;const now=Date.now();if(last.current.text===text.toLowerCase()&&now-last.current.at<1100)return;last.current={text:text.toLowerCase(),at:now};
+ const simple=text.toLowerCase().replace(/[.!?]+$/,'');
+ const targets:Record<string,Page>={'open camera':'pharma','open settings':'settings','open accessibility settings':'settings','show my reminders':'planner','open planner':'planner','open communication board':'communication','find my saved records':'history','open reading desk':'reading'};
+ if(targets[simple]){navigate(targets[simple]);return;}
+ if(simple==='stop audio'){stopAudio();return;}
+ if(simple==='increase text size'||simple==='large text'){setLarge(true);setLatest({type:'SETTINGS',response:'Large controls enabled.',command:{action:'SETTINGS',confidence:1},logs:[]});return;}
  try{const result=await processVoiceCommand(text,ocr);if(activeSession!==session.current||blocked.current||document.hidden)return;let response:string;
  if(result.type==='EMERGENCY'){openEmergency();return;}
  if(result.type==='HOME'||result.type==='BACK'){navigate('home');return;}
@@ -90,7 +104,7 @@ function App(){
  return <div className="pe-shell app-container">
  <a href="#workspace-main" onClick={e=>{e.preventDefault();document.getElementById('workspace-main')?.focus()}} className="pe-skip">Skip to content</a>
  <aside className={'pe-sidebar '+(menuOpen?'open':'')} aria-label="Workspace navigation">
- <button type="button" className="pe-brand" onClick={()=>navigate('home')}><img src="/icons/icon-192.png" alt=""/><span><strong>PulseEdge</strong><small>Sahayak / 4.1</small></span></button>
+ <button type="button" className="pe-brand" onClick={()=>navigate('home')}><img src="/icons/icon-192.png" alt=""/><span><strong>PulseEdge</strong><small>Sahayak / 5.0</small></span></button>
  <div className="pe-nav-scroll"><p className="pe-section-label">Workspace</p>{pages.slice(0,7).map(navItem)}<p className="pe-section-label">Health lab</p>{pages.slice(7,13).map(navItem)}<p className="pe-section-label">Support</p>{pages.slice(13).map(navItem)}</div>
  <button type="button" className="pe-emergency" onClick={openEmergency}><Phone size={18}/> Emergency options</button>
  </aside>
@@ -98,9 +112,9 @@ function App(){
  <div className="pe-content">
  <header className="pe-header"><div className="pe-header-left"><button type="button" className="pe-icon pe-mobile" aria-label="Open menu" onClick={()=>setMenuOpen(v=>!v)}><Menu size={22}/></button>{page!=='home'&&<button type="button" className="pe-icon" aria-label="Back to overview" onClick={()=>navigate('home')}><ArrowLeft size={21}/></button>}<div><span className="pe-eyebrow">PulseEdge OS</span><h1>{active.title}</h1></div></div><div className="pe-header-actions"><span className="pe-status"><i className={online?'':'offline'}/>{online?'Online':'Offline'}</span><button type="button" className="pe-icon" aria-label="Stop audio" title="Stop audio" onClick={stopSpeech}><VolumeX size={21}/></button><button type="button" className="pe-sos" aria-label="Emergency options" onClick={openEmergency}><Phone size={20}/></button></div></header>
  <main id="workspace-main" tabIndex={-1} className="pe-main">
- {page==='home'&&<><section className="pe-hero"><div><span className="pe-eyebrow">Assistive technology</span><h2>Control your device,<br/>your way.</h2><p>Choose the input that works for you. Camera and microphone features start only when you enable them.</p><button type="button" className="pe-primary" onClick={()=>navigate('voice')}>Start voice control <ChevronRight size={18}/></button></div><div className="pe-hero-mark"><ScanFace size={82} strokeWidth={1.2}/></div></section><div className="pe-heading"><h2>Accessibility tools</h2><span>Choose a workspace</span></div><div className="pe-grid">{(['voice','face','eye','switch','hybrid','shortcuts'] as Page[]).map(card)}</div><div className="pe-heading"><h2>Health &amp; research</h2><span>Prototype features</span></div><div className="pe-grid">{(['diagnostics','pharma','vault','assistant','caregiver','iqoo'] as Page[]).map(card)}</div><button type="button" className="pe-secondary" onClick={()=>setShowGuide(true)}>Open setup guide</button></>}
+ {page==='home'&&<><section className="pe-hero"><div><span className="pe-eyebrow">Assistive technology</span><h2>Control your device,<br/>your way.</h2><p>Choose the input that works for you. Camera and microphone features start only when you enable them.</p><button type="button" className="pe-primary" onClick={()=>navigate('voice')}>Start voice control <ChevronRight size={18}/></button></div><div className="pe-hero-mark"><ScanFace size={82} strokeWidth={1.2}/></div></section><div className="pe-heading"><h2>Accessibility tools</h2><span>Choose a workspace</span></div><div className="pe-grid">{(['voice','face','eye','switch','hybrid','shortcuts','communication','reading','planner'] as Page[]).map(card)}</div><div className="pe-heading"><h2>Health &amp; research</h2><span>Prototype features</span></div><div className="pe-grid">{(['diagnostics','pharma','vault','assistant','caregiver','iqoo'] as Page[]).map(card)}</div><button type="button" className="pe-secondary" onClick={()=>setShowGuide(true)}>Open setup guide</button></>}
  {page!=='home'&&<div className="pe-page-intro"><p>{active.description}</p>{['diagnostics','vault','caregiver','iqoo'].includes(page)&&<span>Educational prototype — not clinical measurements</span>}</div>}
- <RecoveryBoundary key={page}>
+ <RecoveryBoundary key={page}><Suspense fallback={<section className="pe-panel" role="status">Loading workspace…</section>}>
  {cameraPage&&<section className="pe-panel pe-camera-panel"><div><h2>Camera controls</h2><p>Enable camera access only when ready. Turning it off releases the camera.</p></div>{page==='hybrid'&&<div className="pe-toggle-row"><button type="button" aria-pressed={camera==='face'} className="pe-secondary" onClick={()=>{setCameraEnabled(false);setCamera('face')}}>Face</button><button type="button" aria-pressed={camera==='eye'} className="pe-secondary" onClick={()=>{setCameraEnabled(false);setCamera('eye')}}>Blink</button></div>}<button type="button" data-testid="camera-toggle" className={cameraEnabled?'pe-secondary':'pe-primary'} onClick={()=>setCameraEnabled(v=>!v)}>{cameraEnabled?'Turn camera off':'Enable camera'}</button></section>}
  {cameraPage&&cameraEnabled&&!showSOS&&!showGuide&&!showAuth&&((page==='eye'||(page==='hybrid'&&camera==='eye'))?<EyeTracking key="eye" isActive onCommand={handleCommand}/>:<FaceTracker key="face" isActive onGesture={gesture}/>)}
  {(page==='voice'||page==='hybrid')&&!showSOS&&!showGuide&&!showAuth&&<VoiceComponent onCommandParsed={handleCommand}/>}
@@ -110,12 +124,15 @@ function App(){
  {page==='vault'&&<FamilyHealthVault/>}{page==='assistant'&&!showSOS&&!showGuide&&!showAuth&&<SunoSahayakAssistant currentLang={language} onLanguageChange={setLanguage}/>}
  {page==='caregiver'&&<CaregiverDashboard/>}{page==='iqoo'&&<IqooCommunityHub/>}
  {page==='shortcuts'&&<UniversalAppLauncher onOpenCamera={()=>navigate('pharma')}/>}
+ {page==='communication'&&<CommunicationBoard language={language}/>}
+ {page==='reading'&&<ReadingDesk language={language}/>}
+ {page==='planner'&&<DailyPlanner/>}
  {page==='history'&&<SavedItems refreshTrigger={refresh}/>}
  {page==='help'&&<><section className="pe-panel"><h2>Getting started</h2><p>Use the overview to select a control mode. Grant device permissions only when asked. Voice availability depends on the device; typed commands are always available.</p><button type="button" className="pe-secondary" onClick={()=>setShowGuide(true)}>Setup guide</button></section><HelpDesk user={user} onSignIn={()=>setShowAuth(true)}/></>}
- {page==='settings'&&<section className="pe-panel"><h2>Accessibility &amp; privacy</h2><label className="pe-setting"><span><strong>Large controls</strong><small>Increase text and touch target size</small></span><input type="checkbox" checked={large} onChange={e=>setLarge(e.target.checked)}/></label><label className="pe-setting"><span><strong>Save command history</strong><small>Only command types are stored, not transcripts</small></span><input type="checkbox" checked={history} onChange={e=>setHistory(e.target.checked)}/></label><label className="pe-setting"><span><strong>Assistant language</strong><small>Speech support depends on your device</small></span><select aria-label="Assistant language" value={language} onChange={e=>setLanguage(e.target.value as SupportedLangCode)}>{Object.entries(SUPPORTED_INDIAN_LANGUAGES).map(([code,v])=><option key={code} value={code}>{v.nativeName}</option>)}</select></label><div className="pe-setting"><span><strong>Account</strong><small>{user?'Signed in':'Guest mode — no account required'}</small></span><button type="button" className="pe-secondary" onClick={()=>user?void signOut(auth).catch(()=>{}):setShowAuth(true)}>{user?<LogOut size={18}/>:<LogIn size={18}/>} {user?'Sign out':'Sign in'}</button></div></section>}
+ {page==='settings'&&<section className="pe-panel"><h2>Accessibility &amp; privacy</h2><label className="pe-setting"><span><strong>Workspace theme</strong><small>Choose light, dark or high contrast</small></span><select aria-label="Workspace theme" value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>{Capacitor.isNativePlatform()&&<><button type="button" className="pe-secondary" onClick={()=>void Device.openAccessibilitySettings().then(r=>setNativeStatus(r.opened?'Android settings opened.':'Settings unavailable.')).catch(()=>setNativeStatus('Settings unavailable.'))}>Open Android accessibility settings</button>{nativeStatus&&<p role="status">{nativeStatus}</p>}</>}<label className="pe-setting"><span><strong>Large controls</strong><small>Increase text and touch target size</small></span><input type="checkbox" checked={large} onChange={e=>setLarge(e.target.checked)}/></label><label className="pe-setting"><span><strong>Save command history</strong><small>Only command types are stored, not transcripts</small></span><input type="checkbox" checked={history} onChange={e=>setHistory(e.target.checked)}/></label><label className="pe-setting"><span><strong>Assistant language</strong><small>Speech support depends on your device</small></span><select aria-label="Assistant language" value={language} onChange={e=>setLanguage(e.target.value as SupportedLangCode)}>{Object.entries(SUPPORTED_INDIAN_LANGUAGES).map(([code,v])=><option key={code} value={code}>{v.nativeName}</option>)}</select></label><div className="pe-setting"><span><strong>Account</strong><small>{user?'Signed in':'Guest mode — no account required'}</small></span><button type="button" className="pe-secondary" onClick={()=>user?void signOut(auth).catch(()=>{}):setShowAuth(true)}>{user?<LogOut size={18}/>:<LogIn size={18}/>} {user?'Sign out':'Sign in'}</button></div></section>}
  {latest&&<section aria-live="polite" data-testid="command-feedback"><AIResponseView message={latest.response} action={latest.type}/></section>}
- </RecoveryBoundary>
- <footer className="pe-footer">PulseEdge OS 4.1 · iQOO Hackathon research prototype</footer>
+ </Suspense></RecoveryBoundary>
+ <footer className="pe-footer">PulseEdge OS 5.0 RC1 · iQOO Hackathon research prototype</footer>
  </main></div>
  <nav className="pe-bottom" aria-label="Quick navigation">{(['home','voice','shortcuts','settings'] as Page[]).map(id=>{const p=pages.find(x=>x.id===id)!;const Icon=p.icon;return <button key={id} type="button" aria-current={page===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={22}/><span>{id==='home'?'Home':id==='shortcuts'?'Apps':p.title}</span></button>})}</nav>
  {showSOS&&<EmergencySosModal lang={language} onClose={()=>{stopSpeech();setShowSOS(false)}}/>}

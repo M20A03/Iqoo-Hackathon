@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
+import { useSpeechRecognition, speakText, stopAudio } from '../hooks/useSpeechRecognition';
 import {
   Mic,
   MicOff,
@@ -450,7 +450,7 @@ export function SunoSahayakAssistant({ currentLang = 'hi', onLanguageChange }: S
   const [inputVal, setInputVal] = useState('');
 
   useEffect(()=>{if(transcript&&!isListening){setInputVal(transcript);resetTranscript()}},[transcript,isListening,resetTranscript]);
-  useEffect(()=>()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel()},[]);
+  useEffect(()=>stopAudio,[]);
   // Sync with parent prop
   useEffect(() => {
     if (currentLang && currentLang !== activeLang) {
@@ -482,14 +482,7 @@ export function SunoSahayakAssistant({ currentLang = 'hi', onLanguageChange }: S
     onLanguageChange?.(code);
   };
 
-  const speakMessage = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = currentLangConfig.speechCode;
-    utterance.rate = 0.9;
-    window.speechSynthesis.speak(utterance);
-  };
+  const speakMessage = (text: string) => speakText(text,activeLang);
 
   const handleQueryClick = (q: { query: string; response: string; steps: string[] }) => {
     const userMsg: Message = {
