@@ -5,7 +5,7 @@ export interface FaceGestures {
  smile:boolean; eyebrowsRaised:boolean; headNodDown:boolean; headTiltUp:boolean; mouthOpen:boolean; winkLeft:boolean; winkRight:boolean; blinkBoth:boolean; sustainedWinkLeft:boolean; doubleEyebrowRaise:boolean;
 }
 const neutral=():FaceGestures=>({smile:false,eyebrowsRaised:false,headNodDown:false,headTiltUp:false,mouthOpen:false,winkLeft:false,winkRight:false,blinkBoth:false,sustainedWinkLeft:false,doubleEyebrowRaise:false});
-export function useFaceTracking(isActive:boolean){
+export function useFaceTracking(isActive:boolean,sensitivity=0.07){
  const videoRef=useRef<HTMLVideoElement|null>(null);
  const [status,setStatus]=useState('Preparing camera');
  const [gestures,setGestures]=useState(neutral);
@@ -30,7 +30,7 @@ export function useFaceTracking(isActive:boolean){
     if(samples<24){baseline=(baseline*samples+pitch)/(samples+1);samples++;setStatus(samples===24?'Camera ready — calibrated':'Hold a neutral pose for calibration');return;}
     const l=score('eyeBlinkLeft'),r=score('eyeBlinkRight');const left=r>0.65&&l<0.25,right=l>0.65&&r<0.25;
     if(left){if(!winkAt)winkAt=now;}else winkAt=0;
-    publish({...neutral(),smile:score('mouthSmileLeft')>0.55&&score('mouthSmileRight')>0.55,headNodDown:pitch-baseline>0.07,headTiltUp:pitch-baseline< -0.07,winkLeft:left,winkRight:right,blinkBoth:l>0.7&&r>0.7,sustainedWinkLeft:!!winkAt&&now-winkAt>800});
+    publish({...neutral(),smile:score('mouthSmileLeft')>0.55&&score('mouthSmileRight')>0.55,headNodDown:pitch-baseline>sensitivity,headTiltUp:pitch-baseline< -sensitivity,winkLeft:left,winkRight:right,blinkBoth:l>0.7&&r>0.7,sustainedWinkLeft:!!winkAt&&now-winkAt>800});
    }catch{fail();}
   };
   void(async()=>{try{
@@ -43,6 +43,6 @@ export function useFaceTracking(isActive:boolean){
    if(cancelled){acquired.getTracks().forEach(t=>t.stop());return;}stream=acquired;stream.getVideoTracks().forEach(track=>track.addEventListener('ended',()=>{if(!cancelled)fail();},{once:true}));video.srcObject=stream;video.muted=true;video.playsInline=true;await video.play();if(!cancelled)frame=requestAnimationFrame(tick);
   }catch{if(!cancelled)fail();}})();
   return()=>{cancelled=true;stop();};
- },[isActive]);
+ },[isActive,sensitivity]);
  return {status,gestures,setGestures,videoRef,isMockMode};
 }

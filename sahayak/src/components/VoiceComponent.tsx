@@ -5,10 +5,12 @@ import { SUPPORTED_INDIAN_LANGUAGES, SupportedLangCode } from '../utils/language
 
 interface VoiceComponentProps {
   onCommandParsed: (transcript: string) => void;
+  language: SupportedLangCode;
+  onLanguageChange: (language:SupportedLangCode)=>void;
 }
 
 const LANGUAGE_EXAMPLES: Record<SupportedLangCode, string[]> = {
-  en: ['"Open WhatsApp"', '"Call Doctor"', '"Read Screen"'],
+  en: ['"Open WhatsApp"', '"Go Home"', '"Read Screen"'],
   hi: ['"व्हाट्सएप खोलो"', '"डॉक्टर को फोन करो"', '"स्क्रीन पढ़ो"'],
   kn: ['"ವಾಟ್ಸಾಪ್ ತೆರೆಯಿರಿ"', '"ವೈದ್ಯರಿಗೆ ಕರೆ ಮಾಡಿ"', '"ಸ್ಕ್ರೀನ್ ಓದಿ"'],
   ta: ['"வாட்ஸ்அப்பைத் திற"', '"மருத்துவரை அழைக்கவும்"', '"திரையைப் படிக்கவும்"'],
@@ -20,9 +22,9 @@ const LANGUAGE_EXAMPLES: Record<SupportedLangCode, string[]> = {
   pa: ['"ਵਟਸਐਪ ਖੋਲ੍ਹੋ"', '"ਡਾਕਟਰ ਨੂੰ ਕਾਲ ਕਰੋ"', '"ਸਕ੍ਰੀਨ ਪੜ੍ਹੋ"'],
 };
 
-export function VoiceComponent({ onCommandParsed }: VoiceComponentProps) {
+export function VoiceComponent({ onCommandParsed, language, onLanguageChange }: VoiceComponentProps) {
   const [typed, setTyped] = useState('');
-  const [selectedLang, setSelectedLang] = useState<SupportedLangCode>('en');
+  const selectedLang=language; const setSelectedLang=onLanguageChange;
   const { isListening, transcript, error, startListening, stopListening, resetTranscript } = useSpeechRecognition(selectedLang);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function VoiceComponent({ onCommandParsed }: VoiceComponentProps) {
               Multilingual Voice Control
             </h2>
             <p className="text-[11px] font-bold text-sky-700">
-              10 recognition languages · local command examples
+              10 language selections · supported commands vary by language
             </p>
           </div>
         </div>

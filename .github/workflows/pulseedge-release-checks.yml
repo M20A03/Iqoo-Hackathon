@@ -1,0 +1,38 @@
+name: PulseEdge website and dependency audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['website/**','src/**','package*.json','sahayak/package*.json','.github/workflows/pulseedge-release-checks.yml']
+permissions:
+  contents: read
+jobs:
+  website:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        directory: ['.','website']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: ${{ matrix.directory }}
+      - run: npm run build
+        working-directory: ${{ matrix.directory }}
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Report production dependency advisories
+        working-directory: sahayak
+        run: npm audit --omit=dev --json > ../npm-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit
+          path: npm-audit.json

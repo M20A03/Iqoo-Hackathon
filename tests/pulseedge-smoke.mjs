@@ -44,10 +44,13 @@ try{
   await page.goto('http://127.0.0.1:4173/#settings');
   await page.getByRole('checkbox',{name:/Large controls/i}).check();
   await page.getByLabel('Workspace theme').selectOption('dark');
+  await page.getByLabel('Smile',{exact:true}).selectOption('read screen');
   await page.waitForTimeout(400);
   await page.reload();
   await page.waitForFunction(()=>document.body.classList.contains('large-controls'));
   await page.waitForFunction(()=>document.documentElement.dataset.peTheme==='dark');
+  assert.equal(await page.getByLabel('Smile',{exact:true}).inputValue(),'read screen');
+  await page.getByRole('button',{name:'Reset gesture preferences'}).click();
   await page.getByLabel('Workspace theme').selectOption('light');
   await page.getByRole('checkbox',{name:/Large controls/i}).uncheck();
   await page.getByRole('button',{name:'Back to overview'}).click();
