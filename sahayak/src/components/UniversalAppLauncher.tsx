@@ -166,7 +166,7 @@ export function UniversalAppLauncher({onOpenCamera}:{onOpenCamera:()=>void}) {
                 </div>
 
                 <button
-                  onClick={() => handleLaunch(app)}
+                  data-access-action="launch-app" onClick={() => handleLaunch(app)}
                   className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 shadow-xs active:scale-95 ${
                     isCurrent
                       ? 'bg-emerald-600 text-white border-emerald-700'

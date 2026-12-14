@@ -1,0 +1,5 @@
+# PulseEdge 6.0 alpha.1 — impact and scope
+
+RC4 rollback: commit 04e337e10adea82dfa4ab6fb08608243bbceafac, Android run 49385177674, browser 49385177650, emulator API 30/35/36 run 49385471540. RC4 passed CI; hardware voice/camera and intended-user acceptance remain unverified.
+
+Implemented task-first home and foreground persistent opt-in scanner. Only explicitly registered visible buttons can be selected. Switch, blink and facial input share selection. Profile and scan interval stored locally; never automatically start camera. Sensitive contact choice opens a confirmation and then the dialer, never places a call. Emergency modal scopes scanner to registered modal controls. Old technical workspaces retained under secondary navigation. New scanner does not control other apps, text fields, unregistered controls or Android system dialogs. Android's own accessibility tools are needed for those. No new production dependencies. Tests are required on exact new commit; physical hardware and user feedback not measured.

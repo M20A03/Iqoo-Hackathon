@@ -11,8 +11,9 @@ try{
   const fatal=[];page.on('pageerror',e=>fatal.push(e.message));
   try {
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
-  await page.getByTestId('go-voice').waitFor();
+  await page.getByTestId('go-communication').waitFor();
   for(const id of ['voice','face','eye','switch','hybrid','shortcuts','diagnostics','pharma','vault','assistant','caregiver','iqoo','communication','reading','planner','device','secure-note','reminder','contacts','offline']){
+   if(!await page.getByTestId('go-'+id).isVisible())await page.getByText('More controls and research tools',{exact:true}).click();
    await page.getByTestId('go-'+id).click();
    await page.waitForFunction(id=>location.hash==='#'+id,id);
    assert.equal(await page.getByText('PulseEdge could not open this screen',{exact:true}).count(),0,id+' crashed');
@@ -39,8 +40,9 @@ try{
    if(id==='offline'){await page.getByRole('button',{name:'Run offline capability checks'}).click();await page.getByText('Write/read/delete probe passed',{exact:true}).waitFor();await page.getByText('Typed command engine',{exact:true}).waitFor();}
    if(id==='diagnostics')assert.equal(await page.getByText('Synthesize Breath Sound',{exact:true}).count(),0);
    await page.getByRole('button',{name:'Back to overview'}).click();
-   await page.getByTestId('go-voice').waitFor();
+   await page.getByTestId('go-communication').waitFor();
   }
+  await page.locator('#access-mode').selectOption('two-switch');await page.getByTestId('access-start').click();await page.getByTestId('access-highlight').getByText(/Communicate/).waitFor();await page.keyboard.press('Enter');await page.waitForFunction(()=>location.hash==='#communication');await page.getByTestId('access-highlight').waitFor();await page.getByTestId('access-highlight').getByText(/Yes/).waitFor();await page.keyboard.press('Enter');await page.waitForFunction(()=>window.__speechCalls>0);await page.getByRole('button',{name:'Pause controls',exact:true}).click();await page.getByRole('button',{name:'Back to overview'}).click();await page.evaluate(()=>window.__speechCalls=0);
   await page.locator('.pe-header').getByRole('button',{name:'Emergency options'}).click();
   const dialog=page.getByRole('dialog',{name:'Emergency options'});
   await dialog.waitFor();assert.equal(await page.evaluate(()=>window.__speechCalls),0);
@@ -61,7 +63,7 @@ try{
   await page.getByLabel('Workspace theme').selectOption('light');
   await page.getByRole('checkbox',{name:/Large controls/i}).uncheck();
   await page.getByRole('button',{name:'Back to overview'}).click();
-  await page.getByTestId('go-voice').waitFor();
+  await page.getByTestId('go-communication').waitFor();
   assert.deepEqual(fatal,[],'Unhandled browser errors');
   }catch(e){await page.screenshot({path:'test-results/failure-'+viewport.width+'.png',fullPage:true}).catch(()=>{});throw e;}
   finally{await context.close();}
