@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   Stethoscope,
-  Volume2,
   FileText,
   Printer,
   ShieldCheck,
@@ -25,10 +24,7 @@ export function DiagnosticsComponent() {
 
   // --- 1. Acoustic Stethoscope State & SNR Environment Checker ---
   const [stethMode, setStethMode] = useState<'wheeze' | 'crackle' | 'normal'>('wheeze');
-  const [isPlayingSound, setIsPlayingSound] = useState(false);
   const [ambientNoiseSnr, setAmbientNoiseSnr] = useState<number>(24); // SNR in dB (Good > 15dB)
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const oscillatorRef = useRef<OscillatorNode | null>(null);
   const ppgIntervalRef = useRef<any>(null);
 
   // --- 2. Sclera & Conjunctiva State & Gray-World Lux Normalizer ---
@@ -57,11 +53,11 @@ export function DiagnosticsComponent() {
   const getDutyCycleStatus = () => {
     switch (activeTab) {
       case 'fft':
-        return { camera: 'SLEEP (0% GPU)', audio: 'ACTIVE (44.1kHz PCM)', npuPower: '0.38 W' };
+        return { camera: 'SLEEP (0% GPU)', audio: 'OFF (silent demo)', npuPower: '0.38 W' };
       case 'sclera':
-        return { camera: 'ACTIVE (Flash Calibrated)', audio: 'SLEEP', npuPower: '0.45 W' };
+        return { camera: 'SIMULATED', audio: 'SLEEP', npuPower: '0.45 W' };
       case 'ppg':
-        return { camera: 'ACTIVE (POS/CHROM TCN)', audio: 'SLEEP', npuPower: '0.42 W' };
+        return { camera: 'SIMULATED', audio: 'SLEEP', npuPower: '0.42 W' };
       case 'tremor':
         return { camera: 'SLEEP', audio: 'SLEEP', npuPower: '0.12 W (Touch Kernel)' };
     }
@@ -69,74 +65,10 @@ export function DiagnosticsComponent() {
 
   const powerStatus = getDutyCycleStatus();
 
-  // Web Audio Synthesizer for Stethoscope sounds
-  const toggleSoundSynthesis = () => {
-    if (isPlayingSound && audioCtxRef.current) {
-      if (audioCtxRef.current.state !== 'closed') {
-        audioCtxRef.current.close().catch(() => {});
-      }
-      audioCtxRef.current = null;
-      setIsPlayingSound(false);
-      return;
-    }
-
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      const ctx = new AudioCtx();
-      audioCtxRef.current = ctx;
-
-      if (stethMode === 'wheeze') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(480, ctx.currentTime);
-        gain.gain.setValueAtTime(0.15, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        oscillatorRef.current = osc;
-      } else if (stethMode === 'crackle') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(240, ctx.currentTime);
-        gain.gain.setValueAtTime(0.12, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        oscillatorRef.current = osc;
-      } else {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(140, ctx.currentTime);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        oscillatorRef.current = osc;
-      }
-      setIsPlayingSound(true);
-    } catch (e) {
-      console.error('Audio error:', e);
-    }
-  };
-
   useEffect(() => {
-    return () => {
-      if (oscillatorRef.current) {
-        try { oscillatorRef.current.stop(); } catch (e) {}
-      }
-      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
-        audioCtxRef.current.close().catch(() => {});
-        audioCtxRef.current = null;
-      }
-      if (ppgIntervalRef.current) {
-        clearInterval(ppgIntervalRef.current);
-        ppgIntervalRef.current = null;
-      }
-    };
-  }, [stethMode]);
+    if(activeTab!=='ppg'){if(ppgIntervalRef.current){clearInterval(ppgIntervalRef.current);ppgIntervalRef.current=null;}setIsScanningPpg(false);setPpgProgress(0);}
+    return () => {if(ppgIntervalRef.current){clearInterval(ppgIntervalRef.current);ppgIntervalRef.current=null;}};
+  }, [activeTab]);
 
   // PPG Scanner Simulation
   const startPpgScan = () => {
@@ -155,9 +87,9 @@ export function DiagnosticsComponent() {
           ppgIntervalRef.current = null;
         }
         setIsScanningPpg(false);
-        setBpm(Math.floor(72 + Math.random() * 8));
-        setSpo2(Math.floor(97 + Math.random() * 2));
-        setHrv(Math.floor(45 + Math.random() * 12));
+        setBpm(76);
+        setSpo2(98);
+        setHrv(50);
 
       }
     }, 200);
@@ -228,16 +160,16 @@ export function DiagnosticsComponent() {
       {/* DIAGNOSTIC TABS SELECTOR */}
       <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
         {[
-          { id: 'fft', label: '🩺 Acoustic Stethoscope', badge: 'Audio FFT' },
-          { id: 'sclera', label: '👁️ Sclera & Conjunctiva', badge: 'Optical' },
-          { id: 'ppg', label: '💓 Contactless Camera PPG', badge: 'Vitals' },
-          { id: 'tremor', label: '〰️ Tremor Filter & Anti-Midas', badge: 'Neuro-Access' },
+          { id: 'fft', label: 'Acoustic Stethoscope', badge: 'Audio FFT' },
+          { id: 'sclera', label: 'Sclera & Conjunctiva', badge: 'Optical' },
+          { id: 'ppg', label: 'Contactless Camera PPG', badge: 'Vitals' },
+          { id: 'tremor', label: 'Tremor Filter & Anti-Midas', badge: 'Neuro-Access' },
         ].map((t) => (
           <button
             key={t.id}
             onClick={() => {
               setActiveTab(t.id as DiagnosticTab);
-              setIsPlayingSound(false);
+
             }}
             className={`flex-1 min-w-[140px] rounded-xl px-3 py-2.5 text-xs font-bold transition-all border flex items-center justify-between gap-1.5 ${
               activeTab === t.id
@@ -311,17 +243,7 @@ export function DiagnosticsComponent() {
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
                 PCM 44.1 kHz SPECTROGRAM (200Hz–1000Hz)
               </span>
-              <button
-                onClick={toggleSoundSynthesis}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all ${
-                  isPlayingSound
-                    ? 'bg-rose-500 text-white animate-pulse'
-                    : 'bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30'
-                }`}
-              >
-                <Volume2 className="h-3.5 w-3.5" />
-                {isPlayingSound ? 'Stop Breath Audio' : 'Synthesize Breath Sound'}
-              </button>
+              <span className="text-xs text-slate-300">Silent waveform preview</span>
             </div>
 
             {/* Spectrogram Bars */}
@@ -377,7 +299,7 @@ export function DiagnosticsComponent() {
                 key={m.id}
                 onClick={() => {
                   setStethMode(m.id as any);
-                  setIsPlayingSound(false);
+
                 }}
                 className={`p-3 rounded-xl text-xs font-bold text-center border transition-all ${
                   stethMode === m.id

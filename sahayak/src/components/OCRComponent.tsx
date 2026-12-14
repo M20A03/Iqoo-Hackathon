@@ -75,8 +75,12 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
   const handleImageCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value='';
+    onTextExtracted('');
+    if(file.size>12*1024*1024){setSafetyAlert('Choose an image under 12 MB.');return;}
 
     setIsLoading(true);
+    setProgress('Preparing image…');
     setSafetyAlert(null);
 
     try {
@@ -92,6 +96,7 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
 
       const text = result.data.text.trim();
       onTextExtracted(text);
+      if(!text){setSafetyAlert('No text detected. Use a clearer image or manual search.');return;}
 
       // Check CDSCO contraindications
       const safety = await checkMedicationSafety(text);
@@ -111,6 +116,7 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
       }
     } catch (err: any) {
       console.error('OCR Error:', err);
+      setSafetyAlert('Image recognition unavailable. Check your connection for OCR assets, or use manual medicine search.');
     } finally {
       setIsLoading(false);
       setProgress('');
@@ -133,7 +139,7 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
         <div>
           <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
             <Pill className="h-4 w-4 text-sky-600" />
-            Jan Aushadhi 85% Generic Price Matcher
+            Medicine label & reference lookup
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
             Local medicine reference &bull; Not a complete interaction check &bull; 10 Regional Languages

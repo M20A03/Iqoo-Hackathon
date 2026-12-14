@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import {
   Mic,
   MicOff,
@@ -445,9 +446,11 @@ interface SunoSahayakAssistantProps {
 export function SunoSahayakAssistant({ currentLang = 'hi', onLanguageChange }: SunoSahayakAssistantProps) {
   const [activeLang, setActiveLang] = useState<SupportedLangCode>(currentLang);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [isListening, setIsListening] = useState(false);
+  const {isListening,transcript,error,startListening,stopListening,resetTranscript}=useSpeechRecognition(activeLang);
   const [inputVal, setInputVal] = useState('');
 
+  useEffect(()=>{if(transcript&&!isListening){setInputVal(transcript);resetTranscript()}},[transcript,isListening,resetTranscript]);
+  useEffect(()=>()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel()},[]);
   // Sync with parent prop
   useEffect(() => {
     if (currentLang && currentLang !== activeLang) {
@@ -504,7 +507,7 @@ export function SunoSahayakAssistant({ currentLang = 'hi', onLanguageChange }: S
       },
     };
     setMessages((prev) => [...prev, userMsg, botMsg]);
-    speakMessage(`${q.response}. ${q.steps.join('. ')}`);
+
 
   };
 
@@ -518,10 +521,7 @@ export function SunoSahayakAssistant({ currentLang = 'hi', onLanguageChange }: S
       text: inputVal,
     };
 
-    const replyText = activeLang === 'hi' 
-      ? `मैंने आपकी समस्या समझी: "${inputVal}". कृपया शांत रहें, पर्याप्त पानी पिएं और यदि लक्षण गंभीर हैं तो तुरंत 108 या नजदीकी प्राथमिक स्वास्थ्य केंद्र (PHC) से संपर्क करें।`
-      : `I have received your query: "${inputVal}". Please stay calm, hydrate well, and visit your nearest PHC or call 108 if acute distress occurs.`;
-
+    const replyText = activeLang === 'hi' ? 'यह ऐप निदान नहीं कर सकता। स्वास्थ्य संबंधी प्रश्न के लिए चिकित्सक से संपर्क करें।' : 'This prototype cannot assess symptoms or recommend treatment. Contact a qualified clinician for medical advice.';
     const botMsg: Message = {
       id: `b-${Date.now()}`,
       sender: 'assistant',
@@ -529,7 +529,7 @@ export function SunoSahayakAssistant({ currentLang = 'hi', onLanguageChange }: S
       advice: {
         severity: 'normal',
         steps: [
-          '1. Monitor vitals using our Stethoscope & PPG scanner.',
+          '1. Do not use the demo readings to assess your health.',
           '2. Avoid unprescribed antibiotics.',
           '3. Seek formal doctor triage if symptoms worsen.',
         ],
@@ -537,7 +537,7 @@ export function SunoSahayakAssistant({ currentLang = 'hi', onLanguageChange }: S
     };
 
     setMessages((prev) => [...prev, userMsg, botMsg]);
-    speakMessage(replyText);
+
     setInputVal('');
   };
 
@@ -663,16 +663,13 @@ export function SunoSahayakAssistant({ currentLang = 'hi', onLanguageChange }: S
         ))}
       </div>
 
+      {error&&<p role="alert" className="text-sm text-rose-700">{error}</p>}
+      <p className="text-xs text-slate-600">Voice input depends on device support. Responses are silent unless you tap the speaker.</p>
       {/* Input / Voice Bar */}
       <form onSubmit={handleCustomSend} className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => {
-            setIsListening(!isListening);
-            if (!isListening) {
-              setInputVal(activeLang === 'hi' ? 'मुझे सांस लेने में तकलीफ हो रही है' : 'I have shortness of breath');
-            }
-          }}
+          onClick={isListening?stopListening:startListening}
           className={`p-3.5 rounded-2xl border text-xs font-bold transition-all flex items-center justify-center ${
             isListening
               ? 'bg-rose-500 text-white border-rose-600 animate-pulse'
