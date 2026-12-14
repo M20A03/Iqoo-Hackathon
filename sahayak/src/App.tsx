@@ -89,10 +89,10 @@ function App(){
  useEffect(()=>{document.body.classList.toggle('large-controls',large);return()=>document.body.classList.remove('large-controls');},[large]);
  const openEmergency=useCallback(()=>{session.current++;blocked.current=true;stopSpeech();setCameraEnabled(false);setBreath(false);setShowSOS(true)},[]);
  const handleCommand=useCallback(async(input:string)=>{const text=input.trim();if(!text||blocked.current||document.hidden)return;if(text.length>1000){setLatest({type:'ERROR',response:'Command is too long. Enter a shorter command.',command:{action:'ERROR',confidence:0},logs:[]});return;}const activeSession=session.current;const now=Date.now();if(last.current.text===text.toLowerCase()&&now-last.current.at<1100)return;last.current={text:text.toLowerCase(),at:now};
- const simple=text.toLowerCase().replace(/[.!?]+$/,'');
+ const simple=text.normalize('NFKC').toLowerCase().replace(/^please\s+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
  if(simple==='click focused'){setLatest({type:'INFO',response:'Voice activation of arbitrary focused buttons is disabled. Use visible controls or switch scanning.',command:{action:'INFO',confidence:1},logs:[]});return;}
  const targets:Record<string,Page>={'open camera':'pharma','open settings':'settings','open accessibility settings':'settings','show my reminders':'planner','open planner':'planner','open communication board':'communication','find my saved records':'history','open reading desk':'reading','open device controls':'device','open trusted contacts':'contacts','open reminders':'reminder','open offline centre':'offline'};
- if(targets[simple]){navigate(targets[simple]);return;}
+ if(Object.prototype.hasOwnProperty.call(targets,simple)){navigate(targets[simple]);return;}
  if(simple==='stop audio'){stopAudio();return;}
  if(simple==='increase text size'||simple==='large text'){setLarge(true);setLatest({type:'SETTINGS',response:'Large controls enabled.',command:{action:'SETTINGS',confidence:1},logs:[]});return;}
  try{const result=processCommand(text);if(activeSession!==session.current||blocked.current||document.hidden)return;let response:string;

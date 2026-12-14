@@ -125,3 +125,8 @@ Reviewed import statements and dynamic imports across all 48 active app TypeScri
 - `sahayak/src/utils/config.ts` — unreachable UI/mock/utility or replaced hook/type
 
 No measured app bundle or APK improvement until CI completes. Legacy native research projects remain recoverable and unchanged apart from obsolete APKs.
+
+## Follow-up compatibility and resource fixes
+The first parser refactor failed TypeScript ES2020 compilation at Object.hasOwn (Android and browser runs 49373999665/49373999689); replaced with compatible own-property checks, including app route/launcher lookup. Added native volume command dispatch. Consolidated duplicate OCR logic into a bounded image-processing worker with cancellation/termination and guarded callbacks. Cancellation during worker initialization is acted on when initialization completes; no claim of instant network cancellation. Latest CI required.
+
+The prior non-force dependency candidate artifact (49369945137) contains npm-generated dependency files: production audit 0 critical, 4 high Firebase-related, 0 moderate. This is a candidate only, not the current committed lockfile. Added an explicit migration candidate to test Firebase and aligned Capacitor upgrades before merging.

@@ -26,7 +26,11 @@ jobs:
           npm ci
           npm run build
       - name: Audit remaining dependencies
-        run: npm audit --omit=dev --json > candidate-audit.json
+        run: |
+          status=0
+          npm audit --omit=dev --json > candidate-audit.json || status=$?
+          node -e 'const a=require("./candidate-audit.json"); console.log(JSON.stringify(a.metadata?.vulnerabilities));'
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

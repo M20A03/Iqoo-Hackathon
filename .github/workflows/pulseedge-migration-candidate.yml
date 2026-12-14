@@ -1,0 +1,57 @@
+name: PulseEdge aligned dependency migration candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pulseedge-migration-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: sahayak
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Resolve aligned Capacitor and Firebase candidate (isolated checkout)
+        run: |
+          npm install --save-exact --package-lock-only --ignore-scripts @capacitor/android@8 @capacitor/core@8 @capacitor/app-launcher@8 firebase@13.5.0
+          npm install --save-dev --save-exact --package-lock-only --ignore-scripts @capacitor/cli@8
+          npm audit fix --package-lock-only --ignore-scripts || true
+          npm ci
+          npm run test:commands
+          PULSEEDGE_NATIVE_BUILD=1 npm run build
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: 'false'
+      - run: npx cap sync android
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Candidate native build
+        working-directory: sahayak/android
+        run: bash gradlew assembleDebug --no-daemon --max-workers=2
+      - name: Candidate production audit
+        run: |
+          status=0
+          npm audit --omit=dev --json > migration-audit.json || status=$?
+          node -e 'const a=require("./migration-audit.json"); console.log(JSON.stringify(a.metadata?.vulnerabilities));'
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aligned-dependency-candidate
+          path: |
+            sahayak/package.json
+            sahayak/package-lock.json
+            sahayak/migration-audit.json

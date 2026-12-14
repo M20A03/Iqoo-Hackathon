@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import Tesseract from 'tesseract.js';
+import {recognizeImage} from '../utils/imageOCR';
 import { checkMedicationSafety } from '../utils/safetyEngine';
 import { Pill, ShieldAlert, Volume2, Search, AlertTriangle } from 'lucide-react';
 import { SUPPORTED_INDIAN_LANGUAGES, SupportedLangCode } from '../utils/languageDict';
@@ -20,60 +20,10 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
   const [selectedLang, setSelectedLang] = useState<SupportedLangCode>('en');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const generation=useRef(0);
-  useEffect(()=>()=>{generation.current++;},[]);
+  const controller=useRef<AbortController|null>(null);
+  useEffect(()=>{const hide=()=>{if(document.hidden)controller.current?.abort();};document.addEventListener('visibilitychange',hide);return()=>{generation.current++;controller.current?.abort();document.removeEventListener('visibilitychange',hide);};},[]);
 
   const filteredDrugs = searchIndianDrugs(searchQuery);
-
-  // Pre-process image on HTML canvas to boost OCR accuracy for medicine strips & labels
-  const preprocessImage = (imageSrc: string | File): Promise<string> => {
-    return new Promise((resolve) => {
-      const img = new Image();
-      const objectUrl = typeof imageSrc === 'string' ? null : URL.createObjectURL(imageSrc);
-      img.crossOrigin = 'anonymous';
-      
-      const cleanup = () => {
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-      };
-
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          cleanup();
-          resolve(typeof imageSrc === 'string' ? imageSrc : '');
-          return;
-        }
-
-        const scale=Math.min(1,2000/Math.max(img.width,img.height));
-        canvas.width=Math.max(1,Math.round(img.width*scale));
-        canvas.height=Math.max(1,Math.round(img.height*scale));
-        ctx.drawImage(img,0,0,canvas.width,canvas.height);
-
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imgData.data;
-
-        // Grayscale + Adaptive High Contrast thresholding for blister pack text
-        for (let i = 0; i < data.length; i += 4) {
-          const avg = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          const thresholded = avg > 125 ? 255 : 0;
-          data[i] = thresholded;
-          data[i + 1] = thresholded;
-          data[i + 2] = thresholded;
-        }
-
-        ctx.putImageData(imgData, 0, 0);
-        cleanup();
-        resolve(canvas.toDataURL('image/png'));
-      };
-
-      img.onerror = () => {
-        cleanup();
-        resolve(typeof imageSrc === 'string' ? imageSrc : '');
-      };
-
-      img.src = objectUrl || (imageSrc as string);
-    });
-  };
 
   const handleImageCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if(isLoading)return;
@@ -83,26 +33,15 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
     onTextExtracted('');
     if(file.size>12*1024*1024){setSafetyAlert('Choose an image under 12 MB.');return;}
 
+    controller.current?.abort();const request=new AbortController();controller.current=request;
     const token=++generation.current;
     setIsLoading(true);
     setProgress('Preparing image…');
     setSafetyAlert(null);
 
     try {
-      const processedImageUrl = await preprocessImage(file);
-      if(token!==generation.current)return;
-      if(!processedImageUrl)throw new Error('Image decoding failed');
-
-      const result = await Tesseract.recognize(processedImageUrl, 'eng', {
-        logger: (m) => {
-          if (token===generation.current && m.status === 'recognizing text') {
-            setProgress(`${Math.round(m.progress * 100)}%`);
-          }
-        },
-      });
-
-      if(token!==generation.current)return;
-      const text = result.data.text.trim();
+      const text=await recognizeImage(file,request.signal,p=>{if(token===generation.current)setProgress(p+'%');});
+      if(token!==generation.current||request.signal.aborted)return;
       onTextExtracted(text);
       if(!text){setSafetyAlert('No text detected. Use a clearer image or manual search.');return;}
 
@@ -125,11 +64,11 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
       }
     } catch (err: any) {
       if(token!==generation.current)return;
+      if(request.signal.aborted){setSafetyAlert('Image recognition cancelled.');return;}
       void err;
       setSafetyAlert('Image recognition unavailable. Check your connection for OCR assets, or use manual medicine search.');
     } finally {
-      if(token===generation.current)setIsLoading(false);
-      setProgress('');
+      if(token===generation.current){setIsLoading(false);setProgress('');controller.current=null;}
     }
   };
 

@@ -8,7 +8,7 @@ export interface Command {
  confidence:number;
 }
 const APP_ALIASES:Record<string,string>={whatsapp:'whatsapp',youtube:'youtube',spotify:'spotify',music:'spotify',maps:'maps','google maps':'maps',instagram:'instagram',gmail:'gmail',chrome:'chrome',phone:'phone','phone dialer':'phone',email:'gmail'};
-function appName(value:string){return APP_ALIASES[value.toLowerCase().trim().replace(/\s+app$/,'')];}
+function appName(value:string){const key=value.toLowerCase().trim().replace(/\s+app$/,'');return Object.prototype.hasOwnProperty.call(APP_ALIASES,key)?APP_ALIASES[key]:undefined;}
 const OPEN_WHATSAPP=['व्हाट्सएप खोलो','ವಾಟ್ಸಾಪ್ ತೆರೆಯಿರಿ','வாட்ஸ்அப்பைத் திற','వాట్సాప్ తెరవండి','হোয়াটসঅ্যাপ খুলুন','व्हॉट्सअॅप उघडा','વોટ્સએપ ખોલો','വാട്ട്‌സ്ആപ്പ് തുറക്കുക','ਵਟਸਐਪ ਖੋਲ੍ਹੋ'];
 const READ=['स्क्रीन पढ़ो','ಸ್ಕ್ರೀನ್ ಓದಿ','திரையைப் படிக்கவும்','స్క్రీన్ చదవండి','পর্দা পড়ুন','स्क्रीन वाचा','સ્ક્રીન વાંચો','സ്ക്രീൻ വായിക്കുക','ਸਕ੍ਰੀਨ ਪੜ੍ਹੋ'];
 const unknown=():Command=>({action:'UNKNOWN',confidence:0});
@@ -24,7 +24,7 @@ export function parseCommand(transcript:string):Command{
   'help':'EMERGENCY','help me':'EMERGENCY','emergency':'EMERGENCY','emergency help':'EMERGENCY','sos':'EMERGENCY',
   'what time is it':'TIME','time now':'TIME','volume up':'VOLUME_UP','volume down':'VOLUME_DOWN'
  };
- if(Object.hasOwn(exact,lower))return {action:exact[lower],confidence:1};
+ if(Object.prototype.hasOwnProperty.call(exact,lower))return {action:exact[lower],confidence:1};
  const call=text.match(/^call\s+(\+?[0-9][0-9\s()-]{1,22}[0-9])(?:\s+on\s+phone)?$/i);
  if(call){const number=call[1].replace(/[\s()-]/g,'');return /^\+?\d{3,15}$/.test(number)?{action:'CALL',target:'phone',contact:number,confidence:1}:unknown();}
  if(/^call\b/i.test(text))return {action:'CALL',target:'phone',confidence:1};

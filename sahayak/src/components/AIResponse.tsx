@@ -1,4 +1,4 @@
-import { Volume2, CheckCircle2 } from 'lucide-react';
+import { Volume2, MessageSquare } from 'lucide-react';
 import { speakText } from '../hooks/useSpeechRecognition';
 
 interface AIResponseProps {
@@ -14,7 +14,7 @@ export function AIResponse({ message, action }: AIResponseProps) {
       <div className="flex justify-between items-center pb-2 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <div className="p-2 bg-sky-50 text-sky-600 rounded-xl">
-            <CheckCircle2 size={16} />
+            <MessageSquare size={16} />
           </div>
           <h2 className="text-sm font-black text-slate-900 font-display">Command result</h2>
         </div>
