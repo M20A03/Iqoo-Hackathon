@@ -140,3 +140,5 @@ body{background:var(--pe-bg);color:var(--pe-ink)}
 .pe-aac{min-height:72px!important;font-size:1.15rem;justify-content:flex-start;text-align:left}.pe-message{display:block;min-height:100px;border:1px solid var(--pe-line);padding:16px;font-size:1.5rem;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px}
 
 .pe-shell[dir=rtl] .pe-message{text-align:start}.pe-shell[dir=rtl] .pe-chevron{transform:scaleX(-1)}.pe-shell input[type=range]{max-width:100%}.pe-access-bar label{overflow-wrap:anywhere}
+
+.pe-panel output.pe-message{unicode-bidi:plaintext}.pe-shell [data-access-action]{overflow-wrap:anywhere}.pe-access-bar button[aria-pressed=true]{outline:2px solid var(--pe-teal)}

@@ -48,10 +48,9 @@ const APPS_ECOSYSTEM: AppAction[] = [
     color: 'text-rose-600',
     bgLight: 'bg-rose-50',
     borderColor: 'border-rose-200',
-    sampleCommand: '"Open YouTube and search for breathing exercises"',
-    action: 'OPEN_AND_SEARCH',
+    sampleCommand: '"Open YouTube"',
+    action: 'OPEN_APP',
     target: 'youtube',
-    param: 'breathing exercises',
   },
   {
     id: 'phone',
@@ -74,10 +73,9 @@ const APPS_ECOSYSTEM: AppAction[] = [
     color: 'text-amber-600',
     bgLight: 'bg-amber-50',
     borderColor: 'border-amber-200',
-    sampleCommand: '"Open Maps and search for Jan Aushadhi Kendra"',
-    action: 'OPEN_AND_SEARCH',
+    sampleCommand: '"Open Maps"',
+    action: 'OPEN_APP',
     target: 'maps',
-    param: 'Jan Aushadhi Kendra near me',
   },
   {
     id: 'media',
@@ -110,9 +108,9 @@ export function UniversalAppLauncher({onOpenCamera}:{onOpenCamera:()=>void}) {
   const [launchStatus, setLaunchStatus] = useState('');
 
   const handleLaunch = async (app: AppAction) => {
-    setLastLaunched(app.name);
+    setLastLaunched(null);
     if(app.target==='camera'){onOpenCamera();setLaunchStatus('Opened the in-app scanner.');return;}
-    setLaunchStatus(await executeDeepLink(app.action,app.target,app.param));
+    const result=await executeDeepLink(app.action,app.target,app.param);setLaunchStatus(result);if(result.startsWith('Native launch requested')||result.startsWith('Browser fallback opened')||result.startsWith('Dialer opened'))setLastLaunched(app.name);
   };
 
   return (
@@ -166,7 +164,7 @@ export function UniversalAppLauncher({onOpenCamera}:{onOpenCamera:()=>void}) {
                 </div>
 
                 <button
-                  data-access-action="launch-app" onClick={() => handleLaunch(app)}
+                  data-access-action="launch-app" aria-label={'Launch '+app.name} onClick={() => handleLaunch(app)}
                   className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 shadow-xs active:scale-95 ${
                     isCurrent
                       ? 'bg-emerald-600 text-white border-emerald-700'

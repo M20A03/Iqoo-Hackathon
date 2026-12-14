@@ -13,6 +13,8 @@ export interface SavedItem {
 export async function initDB() {
   if (dbPromise) return dbPromise;
   dbPromise = openDB('SahayakDB', 2, {
+    blocking(_current,_blocked,event){(event.target as IDBDatabase|null)?.close();dbPromise=null;},
+    terminated(){dbPromise=null;},
     upgrade(upgradeDb, _oldVersion, _newVersion) {
       if (!upgradeDb.objectStoreNames.contains('items')) {
         const store = upgradeDb.createObjectStore('items', { 
@@ -87,3 +89,6 @@ export async function setSetting(key: string, value: any) {
 
 /** Non-sensitive scratch round trip; no existing user data is read or changed. */
 export async function testLocalDatabase(){const db=await initDB();const key='qa-probe-'+Date.now()+'-'+Math.random();const tx=db.transaction('settings','readwrite');await tx.store.put({key,value:'probe'});const result=await tx.store.get(key);await tx.store.delete(key);await tx.done;return result?.value==='probe';}
+
+/** Atomic update to avoid losing concurrent local edits. */
+export async function updateSetting<T>(key:string,update:(old:unknown)=>T):Promise<T>{const db=await initDB();const tx=db.transaction('settings','readwrite');const row=await tx.store.get(key);const next=update(row?.value);await tx.store.put({key,value:next});await tx.done;return next;}

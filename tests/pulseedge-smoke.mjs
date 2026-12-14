@@ -39,6 +39,7 @@ try{
    if(id==='contacts'){await page.locator('#contact-name').fill('Test contact');await page.locator('#contact-number').fill('9999999999');await page.getByRole('button',{name:'Add contact'}).click();await page.getByRole('button',{name:'Remove contact Test contact'}).click();await page.getByRole('button',{name:'Remove contact Test contact'}).waitFor({state:'detached'});}
    if(id==='secure-note')await page.getByText('Unavailable on web. No unencrypted browser fallback is provided.').waitFor();
    if(id==='offline'){await page.getByRole('button',{name:'Run offline capability checks'}).click();await page.getByText('Write/read/delete probe passed',{exact:true}).waitFor();await page.getByText('Typed command engine',{exact:true}).waitFor();}
+   if(id==='assistant'){await page.getByRole('button',{name:'Use voice commands',exact:true}).click();await page.getByRole('button',{name:'Open related tool',exact:true}).waitFor();}
    if(id==='diagnostics')assert.equal(await page.getByText('Synthesize Breath Sound',{exact:true}).count(),0);
    await page.getByRole('button',{name:'Back to overview'}).click();
    await page.getByTestId('go-communication').waitFor();
@@ -50,7 +51,7 @@ try{
   await dialog.getByRole('button',{name:'Close',exact:true}).focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Close emergency options');
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   assert.equal(await dialog.count(),0);
-  await page.goto('http://127.0.0.1:4173/#keyboard');await page.getByRole('button',{name:'ABCDEF',exact:true}).click();await page.getByRole('button',{name:'A',exact:true}).click();await page.getByRole('button',{name:'Clear',exact:true}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await page.locator('.pe-message').innerText(),'a');
+  await page.goto('http://127.0.0.1:4173/#keyboard');await page.getByRole('button',{name:'ABCDEF',exact:true}).click();await page.getByRole('button',{name:'A',exact:true}).click();await page.getByRole('button',{name:'Clear',exact:true}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await page.locator('.pe-message').innerText(),'a');await page.getByRole('button',{name:'Save as communication phrase',exact:true}).click();await page.getByText('Saved to communication board.',{exact:true}).waitFor();
   await page.goto('http://127.0.0.1:4173/#history');await page.getByText('No saved items.',{exact:false}).waitFor();
   await page.goto('http://127.0.0.1:4173/#settings');
   await page.getByRole('button',{name:'தமிழ்',exact:true}).click();await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-communication').click();await page.getByRole('button',{name:'எனக்கு தண்ணீர் வேண்டும்',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.pe-message')?.textContent==='எனக்கு தண்ணீர் வேண்டும்');await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-settings').click();await page.getByRole('button',{name:'English (India)',exact:true}).click();
