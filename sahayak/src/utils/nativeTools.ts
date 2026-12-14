@@ -1,8 +1,12 @@
 import {registerPlugin} from '@capacitor/core';
+export type DeviceSettingsSection='wifi'|'bluetooth'|'display'|'sound'|'battery'|'keyboard'|'language'|'accessibility';
+export type NativeDeviceState={battery:number;androidApi:number;volume:number;maxVolume:number;chargingKnown:boolean;charging:boolean;powerSaveKnown:boolean;powerSave:boolean};
 interface NativeTools {
+ openDeviceSettings(options:{section:DeviceSettingsSection}):Promise<{opened:boolean}>;
+ testHaptic():Promise<{performed:boolean}>;
  navigationStatus():Promise<{enabled:boolean}>;
  navigate(options:{action:'home'|'back'}):Promise<{performed:boolean}>;
- deviceState():Promise<{battery:number;androidApi:number;volume:number;maxVolume:number}>;
+ deviceState():Promise<NativeDeviceState>;
  changeVolume(options:{direction:'up'|'down'}):Promise<{volume:number}>;
  saveNote(options:{text:string}):Promise<{saved:boolean}>;
  readNote():Promise<{text:string}>;

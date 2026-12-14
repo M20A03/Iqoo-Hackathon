@@ -9,6 +9,9 @@ import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.view.HapticFeedbackConstants;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -41,8 +44,37 @@ public class PulseEdgeToolsPlugin extends Plugin {
  @PluginMethod public void deviceState(PluginCall call){
   try{BatteryManager b=(BatteryManager)getContext().getSystemService(Context.BATTERY_SERVICE);AudioManager audio=(AudioManager)getContext().getSystemService(Context.AUDIO_SERVICE);JSObject r=new JSObject();
    int battery=b==null?-1:b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+   PowerManager power=(PowerManager)getContext().getSystemService(Context.POWER_SERVICE);
+   r.put("chargingKnown",b!=null);r.put("charging",b!=null&&b.isCharging());r.put("powerSaveKnown",power!=null);r.put("powerSave",power!=null&&power.isPowerSaveMode());
    r.put("battery",battery>=0&&battery<=100?battery:-1);r.put("androidApi",Build.VERSION.SDK_INT);r.put("volume",audio==null?-1:audio.getStreamVolume(AudioManager.STREAM_MUSIC));r.put("maxVolume",audio==null?-1:audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));call.resolve(r);
   }catch(Exception e){call.reject("Device information unavailable.");}
+ }
+ @PluginMethod public void openDeviceSettings(PluginCall call){
+  String section=call.getString("section","");
+  final String action;
+  switch(section){
+   case "wifi":action=Settings.ACTION_WIFI_SETTINGS;break;
+   case "bluetooth":action=Settings.ACTION_BLUETOOTH_SETTINGS;break;
+   case "display":action=Settings.ACTION_DISPLAY_SETTINGS;break;
+   case "sound":action=Settings.ACTION_SOUND_SETTINGS;break;
+   case "battery":action=Settings.ACTION_BATTERY_SAVER_SETTINGS;break;
+   case "keyboard":action=Settings.ACTION_INPUT_METHOD_SETTINGS;break;
+   case "language":action=Settings.ACTION_LOCALE_SETTINGS;break;
+   case "accessibility":action=Settings.ACTION_ACCESSIBILITY_SETTINGS;break;
+   default:call.reject("Unsupported settings section");return;
+  }
+  getActivity().runOnUiThread(()->{
+   if(!getActivity().hasWindowFocus()){call.reject("Open PulseEdge before requesting settings.");return;}
+   try{getActivity().startActivity(new Intent(action));call.resolve(flag("opened",true));}
+   catch(Exception e){call.resolve(flag("opened",false));}
+  });
+ }
+ @PluginMethod public void testHaptic(PluginCall call){
+  getActivity().runOnUiThread(()->{
+   if(!getActivity().hasWindowFocus()){call.reject("Open PulseEdge before requesting feedback.");return;}
+   try{call.resolve(flag("performed",getActivity().getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)));}
+   catch(Exception e){call.resolve(flag("performed",false));}
+  });
  }
  @PluginMethod public void changeVolume(PluginCall call){
   String direction=call.getString("direction","");
