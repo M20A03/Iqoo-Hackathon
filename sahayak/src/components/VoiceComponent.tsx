@@ -68,7 +68,7 @@ export function VoiceComponent({ onCommandParsed }: VoiceComponentProps) {
           {Object.entries(SUPPORTED_INDIAN_LANGUAGES).map(([code, config]) => (
             <button
               key={code}
-              onClick={() => setSelectedLang(code as SupportedLangCode)}
+              disabled={isListening} onClick={() => setSelectedLang(code as SupportedLangCode)}
               className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 ${
                 selectedLang === code
                   ? 'bg-sky-500 text-white shadow-sm scale-105'

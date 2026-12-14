@@ -114,6 +114,20 @@ function App() {
     return () => unsubscribe();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    void getSetting('workspace-preferences-v3').then(value => {
+      if (!active || !value) return;
+      if (['en','hi','kn','ta','te','bn','mr','gu','ml','pa'].includes(value.language)) setAppLanguage(value.language);
+      setSeniorMode(value.largeControls === true);
+      setRememberHistory(value.rememberHistory === true);
+    }).catch(()=>{}).finally(()=>{if(active)setSettingsReady(true)});
+    return () => { active=false; };
+  }, []);
+  useEffect(() => { if(settingsReady) void setSetting('workspace-preferences-v3',{language:appLanguage,largeControls:seniorMode,rememberHistory}).catch(()=>{}); },[settingsReady,appLanguage,seniorMode,rememberHistory]);
+  useEffect(() => { const update=()=>setOnline(navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);}; },[]);
+  useEffect(() => { document.body.classList.toggle('large-controls',seniorMode);return()=>document.body.classList.remove('large-controls'); },[seniorMode]);
+
   // --- Dynamic Body Classes based on mode ---
   useEffect(() => {
     document.body.classList.remove('mode-visual', 'mode-motor', 'mode-cognitive');

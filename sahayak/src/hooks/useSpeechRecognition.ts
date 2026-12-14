@@ -4,7 +4,7 @@ export function useSpeechRecognition(langCode:SupportedLangCode='en'){
  const [isListening,setIsListening]=useState(false),[transcript,setTranscript]=useState(''),[error,setError]=useState<string|null>(null);
  const ref=useRef<any>(null);
  const stopListening=useCallback(()=>{try{ref.current?.stop()}catch{setIsListening(false)}},[]);
- useEffect(()=>()=>{const r=ref.current;ref.current=null;if(r){r.onresult=null;r.onend=null;r.onerror=null;r.onstart=null;try{r.abort()}catch{/* already stopped */}}},[langCode]);
+ useEffect(()=>{setIsListening(false);return()=>{const r=ref.current;ref.current=null;if(r){r.onresult=null;r.onend=null;r.onerror=null;r.onstart=null;try{r.abort()}catch{/* already stopped */}}};},[langCode]);
  const startListening=useCallback(()=>{
   if(ref.current)return;
   const API=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;

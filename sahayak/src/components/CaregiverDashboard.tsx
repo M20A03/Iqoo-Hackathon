@@ -12,7 +12,7 @@ import {
   Pill,
   Printer,
 } from 'lucide-react';
-import { getAllItems, SavedItem, saveItem } from '../utils/storage';
+import { getAllItems, SavedItem } from '../utils/storage';
 import { INDIAN_DRUGS_DATABASE, IndianDrugInfo } from '../utils/indianDrugsDatabase';
 
 export function CaregiverDashboard() {
