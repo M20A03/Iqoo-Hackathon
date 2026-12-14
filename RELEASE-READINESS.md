@@ -10,3 +10,6 @@ RC4 exact commit 04e337e passed Android, browser and emulator API 30/35/36. 6.0 
 
 ## Alpha.2 implementation gate
 All 23 language preferences; 15 draft core packs and eight custom/fallback profiles; basic script composer; ability-based onboarding; measured gesture-range practice and one-movement scanner; explicit Android on-device speech and resource requests; safe dialer confirmation and selected-message display. No new production dependencies or permissions. Exact Android/browser/emulator/website checks required. Physical speech, camera, switch, battery, Play Protect, signing, native-speaker review and disability-user acceptance remain mandatory. No configured cloud model backend or general regional-language assistant.
+
+## Alpha.3
+Alpha.2 rollback c6381c5585f2b49c1f13265ec109381865af352d passed Android 49391028421, browser 49391028562, website/audit 49391028517, API 30/35/36 emulator 49391331868. Alpha.3 hardens local storage, registers voice scan actions, custom language packs, speech-aware scan timing and emergency-specific voice choice/confirmation; replaces unvalidated health assistant advice and medicine substitution view with local guide and OCR. No extra sensitive permissions. Exact candidate tests required. Physical device and intended-user acceptance not yet established.

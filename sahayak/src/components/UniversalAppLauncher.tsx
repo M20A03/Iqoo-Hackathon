@@ -89,15 +89,16 @@ const APPS_ECOSYSTEM: AppAction[] = [
     action: 'OPEN_APP',
     target: 'spotify',
   },
+  ...[['instagram','Instagram','Communication'],['chrome','Chrome','Browser'],['gmail','Gmail','Communication'],['calculator','Calculator','Utility'],['contacts','Contacts','Communication'],['messages','Messages','Communication'],['settings','Android Settings','Utility']].map(([target,name,category])=>({id:target,name,category,icon:Smartphone,color:'text-blue-600',bgLight:'bg-blue-50',borderColor:'border-blue-200',sampleCommand:'Open '+name,action:'OPEN_APP',target})),
   {
     id: 'camera',
-    name: 'Camera & OCR',
-    category: 'Medical Imaging',
+    name: 'Camera',
+    category: 'Device camera',
     icon: Camera,
     color: 'text-purple-600',
     bgLight: 'bg-purple-50',
     borderColor: 'border-purple-200',
-    sampleCommand: '"Open Camera to scan prescription"',
+    sampleCommand: '"Open Camera"',
     action: 'OPEN_APP',
     target: 'camera',
   },
@@ -109,7 +110,7 @@ export function UniversalAppLauncher({onOpenCamera}:{onOpenCamera:()=>void}) {
 
   const handleLaunch = async (app: AppAction) => {
     setLastLaunched(null);
-    if(app.target==='camera'){onOpenCamera();setLaunchStatus('Opened the in-app scanner.');return;}
+    
     const result=await executeDeepLink(app.action,app.target,app.param);setLaunchStatus(result);if(result.startsWith('Native launch requested')||result.startsWith('Browser fallback opened')||result.startsWith('Dialer opened'))setLastLaunched(app.name);
   };
 
@@ -136,6 +137,7 @@ export function UniversalAppLauncher({onOpenCamera}:{onOpenCamera:()=>void}) {
         </span>
       </div>
 
+      <button type="button" className="pe-secondary" data-access-action="open-label-reader" onClick={onOpenCamera}>Open in-app label reader (OCR)</button>
       {launchStatus && <p role="status" className="text-sm rounded-xl bg-slate-100 p-3">{launchStatus}</p>}
       {/* Stack of Universal App Triggers */}
       <div className="flex flex-col gap-2.5 w-full">

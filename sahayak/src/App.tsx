@@ -31,7 +31,7 @@ import {usePersonalLocale} from './hooks/usePersonalLocale';
 import {resolvePersonalCommand,phraseLanguage} from './utils/personalLocale';
 import {plannedLanguages,hasLocalePack} from './utils/localePacks';
 import AccessibleKeyboard from './components/AccessibleKeyboard';
-import AccessSession, {type AccessMode} from './components/AccessSession';
+import AccessSession, {type AccessMode,type VoiceScanAction} from './components/AccessSession';
 import {RecoveryBoundary} from './components/RecoveryBoundary';
 import {CommunicationBoard,ReadingDesk,DailyPlanner} from './components/DailyTools';
 import {Capacitor} from '@capacitor/core';
@@ -71,12 +71,14 @@ function readPage():Page{const p=window.location.hash.slice(1);return pages.some
 const stopSpeech=stopAudio;
 function App(){
  const [page,setPage]=useState<Page>(readPage);
- const [voiceSession,setVoiceSession]=useState(false);
+ const [voiceSession,setVoiceSession]=useState(false),[voiceScan,setVoiceScan]=useState(false);
+ const voiceActions=useRef<((action:VoiceScanAction)=>boolean)|null>(null);
+ const voiceEmergency=useRef(false),emergencyActions=useRef<((command:string)=>boolean)|null>(null);
  const [pendingDialer,setPendingDialer]=useState<{name:string;number:string}|null>(null);const dialerRef=useRef<{name:string;number:string}|null>(null);
  const clearDialer=useCallback(()=>{dialerRef.current=null;setPendingDialer(null);},[]);
  const [setupProfile,setSetupProfile]=useState<{mode:AccessMode;speed:number;revision:number}|null>(null);
  const [accessActive,setAccessActive]=useState(false),[moreTools,setMoreTools]=useState(false);
- const activateAccess=useCallback((v:boolean)=>{setAccessActive(v);if(v){setVoiceSession(false);setCameraEnabled(false);setBreath(false);stopSpeech();}},[]);
+ const activateAccess=useCallback((v:boolean,mode?:AccessMode)=>{setAccessActive(v);setVoiceScan(v&&mode==='voice');if(v){setVoiceSession(false);setCameraEnabled(false);setBreath(false);stopSpeech();}},[]);
  const [menuOpen,setMenuOpen]=useState(false),[showSOS,setShowSOS]=useState(false),[showGuide,setShowGuide]=useState(false),[showAuth,setShowAuth]=useState(false);
  const [user,setUser]=useState<User|null>(null),[online,setOnline]=useState(navigator.onLine);
  const [language,setLanguage]=useState<SupportedLangCode>('en'),[large,setLarge]=useState(false),[history,setHistory]=useState(false),[ready,setReady]=useState(false);
@@ -91,7 +93,7 @@ function App(){
  const session=useRef(0);
  const blocked=useRef(false);
  blocked.current=showSOS||showGuide||showAuth;
- useEffect(()=>{if(showSOS||showGuide||showAuth){setVoiceSession(false);session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);}},[showSOS,showGuide,showAuth]);
+ useEffect(()=>{if(showSOS||showGuide||showAuth){if(!showSOS||!voiceEmergency.current)setVoiceSession(false);session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);}},[showSOS,showGuide,showAuth]);
  const previousPage=useRef<Page>('home');
  const navigate=useCallback((next:Page)=>{dialerRef.current=null;setPendingDialer(null);if(['face','eye','switch','hybrid','diagnostics','pharma','vault','caregiver','iqoo'].includes(next))setVoiceSession(false);session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);setLatest(null);setOcr('');setMenuOpen(false);if(readPage()!==next){previousPage.current=readPage();window.history.pushState(null,'','#'+next);}setPage(next);window.scrollTo(0,0);},[]);
  useEffect(()=>{const change=()=>{clearDialer();setVoiceSession(false);session.current++;stopSpeech();setCameraEnabled(false);setBreath(false);setLatest(null);setOcr('');setMenuOpen(false);setPage(readPage());window.scrollTo(0,0)};window.addEventListener('hashchange',change);window.addEventListener('popstate',change);return()=>{window.removeEventListener('hashchange',change);window.removeEventListener('popstate',change);};},[clearDialer]);
@@ -101,23 +103,24 @@ function App(){
  useEffect(()=>{if(ready)void setSetting('workspace-preferences-v3',{language,largeControls:large,rememberHistory:history,theme,gestures:mapping,sensitivity}).catch(()=>{});},[ready,language,large,history,theme,mapping,sensitivity]);
  useEffect(()=>{document.documentElement.dataset.peTheme=theme;return()=>{delete document.documentElement.dataset.peTheme}},[theme]);
  useEffect(()=>{document.body.classList.toggle('large-controls',large);return()=>document.body.classList.remove('large-controls');},[large]);
- const openEmergency=useCallback(()=>{dialerRef.current=null;setPendingDialer(null);setVoiceSession(false);session.current++;blocked.current=true;stopSpeech();setCameraEnabled(false);setBreath(false);setShowSOS(true)},[]);
- const handleCommand=useCallback(async(input:string)=>{const text=resolvePersonalCommand(input,personalLocale).trim();if(!text||blocked.current||document.hidden)return;if(text.length>1000){setLatest({type:'ERROR',response:'Command is too long. Enter a shorter command.',command:{action:'ERROR',confidence:0},logs:[]});return;}const activeSession=session.current;const now=Date.now();if(last.current.text===text.toLowerCase()&&now-last.current.at<1100)return;last.current={text:text.toLowerCase(),at:now};
+ const openEmergency=useCallback(()=>{voiceEmergency.current=false;dialerRef.current=null;setPendingDialer(null);setVoiceSession(false);session.current++;blocked.current=true;stopSpeech();setCameraEnabled(false);setBreath(false);setShowSOS(true)},[]);
+ const handleCommand=useCallback(async(input:string)=>{const text=resolvePersonalCommand(input,personalLocale).trim();if(!text||document.hidden)return;if(blocked.current){if(showSOS&&voiceEmergency.current){emergencyActions.current?.(text.toLowerCase().replace(/[.!?]+$/,'').trim());}return;}if(text.length>1000){setLatest({type:'ERROR',response:'Command is too long. Enter a shorter command.',command:{action:'ERROR',confidence:0},logs:[]});return;}const activeSession=session.current;const now=Date.now();if(last.current.text===text.toLowerCase()&&now-last.current.at<1100)return;last.current={text:text.toLowerCase(),at:now};
  const simple=text.normalize('NFKC').toLowerCase().replace(/^please\s+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
  if(dialerRef.current){const pending=dialerRef.current;if(simple==='confirm dialer'){clearDialer();const response=await requestDialer(pending.number);if(!document.hidden)setLatest({type:'INFO',response,command:{action:'INFO',confidence:1},logs:[]});return;}if(simple==='cancel dialer'){clearDialer();return;}setLatest({type:'INFO',response:'Say confirm dialer or cancel dialer first.',command:{action:'INFO',confidence:1},logs:[]});return;}
  if(/^call\s+/i.test(simple)){const target=text.replace(/^please\s+/i,'').replace(/^call\s+/i,'').trim().replace(/[.!?]+$/,'');let number=target.replace(/[\s()-]/g,''),name=target;
  if(!/^\+?\d{3,15}$/.test(number)){try{const saved=await getSetting('trusted-contacts-v1');const matches=Array.isArray(saved)?saved.filter(c=>typeof c?.name==='string'&&typeof c?.number==='string'&&c.name.trim().toLowerCase()===target.toLowerCase()&&/^\+?\d{3,15}$/.test(c.number)):[];if(matches.length!==1){setLatest({type:'INFO',response:'No unique trusted contact found. Use a saved contact or phone number.',command:{action:'INFO',confidence:1},logs:[]});return;}number=matches[0].number;name=matches[0].name;}catch{return;}}
  if(activeSession!==session.current||blocked.current||document.hidden)return;const pending={name,number};dialerRef.current=pending;setPendingDialer(pending);return;}
+ const scanCommand:Record<string,VoiceScanAction>={'next control':'next','previous control':'previous','select highlighted control':'select','stop controls':'stop'};if(Object.prototype.hasOwnProperty.call(scanCommand,simple)){const performed=voiceActions.current?.(scanCommand[simple]);if(!performed)setLatest({type:'INFO',response:'Start voice navigation in My controls first, or wait for a registered selection.',command:{action:'INFO',confidence:1},logs:[]});return;}
  if(simple==='stop listening'||simple==='end voice session'){setVoiceSession(false);return;}
  if(simple==='click focused'){setLatest({type:'INFO',response:'Voice activation of arbitrary focused buttons is disabled. Use visible controls or switch scanning.',command:{action:'INFO',confidence:1},logs:[]});return;}
  const targets:Record<string,Page>={'open medicine scanner':'pharma','open pulseedge settings':'settings','open accessibility settings':'settings','show my reminders':'planner','open planner':'planner','open my planner':'planner','open voice control':'voice','open face control':'face','open blink control':'eye','open switch control':'switch','open app shortcuts':'shortcuts','open help':'help','open communication board':'communication','open keyboard':'keyboard','compose a message':'keyboard','find my saved records':'history','open reading desk':'reading','open device controls':'device','open trusted contacts':'contacts','open reminders':'reminder','open offline centre':'offline','open assistant':'assistant','open everyday guide':'assistant'};
  if(Object.prototype.hasOwnProperty.call(targets,simple)){navigate(targets[simple]);return;}
  const phraseMatch=simple.match(/^speak phrase (\d{1,2})$/);if(phraseMatch){const phrase=local.phrases[Number(phraseMatch[1])];if(phrase){speakText(phrase,phraseLanguage(language,Number(phraseMatch[1]),personalLocale));setLatest({type:'INFO',response:phrase,command:{action:'INFO',confidence:1},logs:[]});}return;}
- if(simple==='open assistance options'){openEmergency();return;}
+ if(simple==='open assistance options'){openEmergency();if(voiceSession){voiceEmergency.current=true;setVoiceSession(true);}return;}
  if(simple==='stop audio'){stopAudio();setLatest({type:'INFO',response:'Audio stopped.',command:{action:'INFO',confidence:1},logs:[]});return;}
  if(simple==='increase text size'||simple==='large text'){setLarge(true);setLatest({type:'SETTINGS',response:'Large controls enabled.',command:{action:'SETTINGS',confidence:1},logs:[]});return;}
  try{const result=processCommand(text);if(activeSession!==session.current||blocked.current||document.hidden)return;let response:string;
- if(result.type==='EMERGENCY'){openEmergency();return;}
+ if(result.type==='EMERGENCY'){openEmergency();if(voiceSession){voiceEmergency.current=true;setVoiceSession(true);}return;}
  if(result.type==='HOME'||result.type==='BACK'){navigate(result.type==='BACK'?previousPage.current:'home');return;}
  if(result.type==='READ_SCREEN'){response=ocr||document.querySelector('#workspace-main')?.textContent?.trim().slice(0,1200)||'No readable text';speakText(response,language);}
  else if(result.type==='UNKNOWN')response=result.response;
@@ -125,7 +128,7 @@ function App(){
  if(activeSession!==session.current||blocked.current)return;
  setLatest({...result,response,logs:[response]});
  if(history){try{await saveItem({type:'command',content:'Command: '+result.type,timestamp:Date.now()});setRefresh(v=>v+1)}catch{/* history optional */}}
- }catch{if(activeSession!==session.current)return;setLatest({type:'ERROR',response:'This action could not be completed. Please try a manual control.',command:{action:'ERROR',confidence:0},logs:['Action unavailable']});}},[ocr,language,history,navigate,openEmergency,personalLocale,local]);
+ }catch{if(activeSession!==session.current)return;setLatest({type:'ERROR',response:'This action could not be completed. Please try a manual control.',command:{action:'ERROR',confidence:0},logs:['Action unavailable']});}},[ocr,language,history,navigate,openEmergency,personalLocale,local,showSOS,voiceSession]);
  useSilentSpeech(breath&&page==='switch'&&!showSOS&&!showGuide&&!showAuth,()=>void handleCommand('read screen'));
  const gesture=useCallback((g:string)=>{if(!gestureKeys.includes(g as GestureKey))return;const action=mapping[g as GestureKey];if(action!=='none')void handleCommand(action);},[handleCommand,mapping]);
  const active=pages.find(p=>p.id===page)||pages[0];
@@ -143,9 +146,9 @@ function App(){
  <div className="pe-content">
  <header className="pe-header"><div className="pe-header-left"><button type="button" className="pe-icon pe-mobile" aria-label="Open menu" onClick={()=>setMenuOpen(v=>!v)}><Menu size={22}/></button>{page!=='home'&&<button type="button" className="pe-icon" aria-label="Back to overview" onClick={()=>navigate('home')}><ArrowLeft size={21}/></button>}<div><span className="pe-eyebrow">PulseEdge OS</span><h1>{({home:local.home[0],communication:local.home[1],contacts:local.home[2],shortcuts:local.home[3],planner:local.home[4],reading:local.home[5],device:local.home[6],settings:local.home[8],keyboard:local.home[9]} as Partial<Record<Page,string>>)[page]||active.title}</h1></div></div><div className="pe-header-actions"><span className="pe-status"><i className={online?'':'offline'}/>{online?'Online':'Offline'}</span><button type="button" className="pe-icon" aria-label="Stop audio" title="Stop audio" onClick={stopSpeech}><VolumeX size={21}/></button><button type="button" className="pe-sos" aria-label="Emergency options" onClick={openEmergency}><Phone size={20}/></button></div></header>
  <main id="workspace-main" tabIndex={-1} className="pe-main">
- <AccessSession profile={setupProfile} page={page} onActive={activateAccess} onHome={()=>navigate('home')} onBack={()=>navigate(previousPage.current)} blocked={showGuide||showAuth} language={language}/>
+ <AccessSession profile={setupProfile} page={page} onActive={activateAccess} onHome={()=>navigate('home')} onBack={()=>navigate(previousPage.current)} blocked={showGuide||showAuth} language={language} voiceActions={voiceActions}/>
 
- {(page==='voice'||page==='hybrid'||voiceSession)&&!accessActive&&!showSOS&&!showGuide&&!showAuth&&<VoiceComponent onCommandParsed={handleCommand} language={language} onLanguageChange={setLanguage} onSessionChange={setVoiceSession} resolveCommand={input=>resolvePersonalCommand(input,personalLocale)}/>}
+ {(page==='voice'||page==='hybrid'||voiceSession||voiceScan)&&(!accessActive||voiceScan||voiceEmergency.current)&&(!showSOS||voiceEmergency.current)&&!showGuide&&!showAuth&&<VoiceComponent onCommandParsed={handleCommand} language={language} onLanguageChange={setLanguage} onSessionChange={setVoiceSession} resolveCommand={input=>resolvePersonalCommand(input,personalLocale)}/>}
 
  {page==='home'&&<><section className="pe-hero"><div><span className="pe-eyebrow">Sahayak · Independence beyond touch</span><h2>{local.home[0]}</h2><p>Choose a daily activity. Set up your preferred controls above once per session.</p></div></section><div className="pe-grid">{card('communication',local.home[1])}{card('contacts',local.home[2])}{card('shortcuts',local.home[3])}{card('planner',local.home[4])}{card('reading',local.home[5])}{card('device',local.home[6])}<button className="pe-card" data-access-action="assistance" onClick={openEmergency}><Phone size={22}/><strong>{local.home[7]}</strong></button>{card('settings',local.home[8])}{card('keyboard',local.home[9])}{card('voice')}{card('assistant')}</div><button className="pe-secondary" data-access-action="setup" onClick={()=>setShowGuide(true)}>Set up my access</button><section className="pe-panel"><button className="pe-secondary" type="button" aria-expanded={moreTools} data-access-action="more-tools" onClick={()=>setMoreTools(v=>!v)}>More controls and research tools</button>{moreTools&&<><div className="pe-grid">{(['face','eye','switch','hybrid','secure-note','reminder','offline','diagnostics','pharma','vault','caregiver','iqoo'] as Page[]).map(id=>card(id))}</div><button type="button" className="pe-secondary" data-access-action="setup-guide" onClick={()=>setShowGuide(true)}>Open setup guide</button></>}</section></>}
  {pendingDialer&&<section className="pe-panel" data-access-scope="confirm"><h2>Open dialer for {pendingDialer.name}?</h2><p>Say confirm dialer or cancel dialer, or select a button. PulseEdge does not place a call.</p><button type="button" className="pe-secondary" data-access-action="cancel-dialer" onClick={clearDialer}>Cancel dialer</button><button type="button" className="pe-primary" data-access-action="confirm-dialer" onClick={()=>void handleCommand('confirm dialer')}>Confirm dialer</button></section>}
@@ -156,7 +159,7 @@ function App(){
  {page==='switch'&&!accessActive&&<section className="pe-panel"><label className="pe-setting"><span><strong>Experimental breath input</strong><small>Optional microphone control</small></span><input type="checkbox" checked={breath} onChange={e=>setBreath(e.target.checked)}/></label></section>}
  {(page==='switch'||page==='hybrid')&&!accessActive&&!showSOS&&!showGuide&&!showAuth&&<SwitchControl isActive onCommand={handleCommand}/>}
  {page==='diagnostics'&&<DiagnosticsComponent/>}{page==='pharma'&&<><p className="pe-panel">Read a medicine label as text. OCR can make errors and cannot identify a safe dose, substitute, or treatment. Check the original label with a pharmacist.</p><ReadingDesk language={language}/></>}
- {page==='vault'&&<FamilyHealthVault/>}{page==='assistant'&&!showSOS&&!showGuide&&!showAuth&&<SunoSahayakAssistant currentLang={language} onLanguageChange={setLanguage} onNavigate={handleCommand} allowMic={!voiceSession&&!accessActive}/>}
+ {page==='vault'&&<FamilyHealthVault/>}{page==='assistant'&&!showSOS&&!showGuide&&!showAuth&&<SunoSahayakAssistant currentLang={language} onLanguageChange={setLanguage} onNavigate={handleCommand} allowMic={!voiceSession&&!accessActive&&!voiceScan}/>}
  {page==='caregiver'&&<CaregiverDashboard/>}{page==='iqoo'&&<IqooCommunityHub/>}
  {page==='shortcuts'&&<UniversalAppLauncher onOpenCamera={()=>navigate('pharma')}/>}
  {page==='communication'&&<CommunicationBoard language={language}/>}
@@ -173,7 +176,7 @@ function App(){
  </main></div>
  <nav className="pe-bottom" aria-label="Quick navigation">{(['home','voice','shortcuts','settings'] as Page[]).map(id=>{const p=pages.find(x=>x.id===id)!;const Icon=p.icon;return <button key={id} type="button" aria-current={page===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={22}/><span>{id==='home'?'Home':id==='shortcuts'?'Apps':p.title}</span></button>})}</nav>
  {showSOS&&<EmergencySosModal lang={language} onClose={()=>{stopSpeech();setShowSOS(false)}}/>}
- {showGuide&&<HumanOnboardingWizard onComplete={({lang,mode,speed,largeControls,contrast})=>{setLanguage(lang);setLarge(largeControls);if(contrast)setTheme('contrast');setSetupProfile({mode:mode==='voice'?'touch':mode,speed,revision:Date.now()});setShowGuide(false);navigate(mode==='voice'?'voice':'home')}} onClose={()=>setShowGuide(false)}/>}
+ {showGuide&&<HumanOnboardingWizard onComplete={({lang,mode,speed,largeControls,contrast})=>{setLanguage(lang);setLarge(largeControls);if(contrast)setTheme('contrast');setSetupProfile({mode,speed,revision:Date.now()});setShowGuide(false);navigate(mode==='voice'?'voice':'home')}} onClose={()=>setShowGuide(false)}/>}
  {showAuth&&<div className="pe-dialog-backdrop"><section className="pe-dialog" role="dialog" aria-modal="true" aria-label="Sign in"><button type="button" className="pe-icon" aria-label="Close sign in" onClick={()=>setShowAuth(false)}><X size={22}/></button><AuthComponent/><button type="button" className="pe-secondary" onClick={()=>setShowAuth(false)}>Continue as guest</button></section></div>}
  </div>;
 }
