@@ -1,117 +1,13 @@
 import { AppLauncher } from '@capacitor/app-launcher';
 import { Capacitor } from '@capacitor/core';
-
-export async function executeDeepLink(action: string, target?: string, text?: string) {
-  const t = (target || '').toLowerCase().trim();
-  const isNative = Capacitor.isNativePlatform();
-
-  // ── NAVIGATION ACTIONS (Face Gesture + Voice) ──
-  if (action === 'BACK') {
-    window.history.back();
-    return;
-  }
-
-  if (action === 'HOME') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
-  }
-
-  if (action === 'SCROLL_DOWN') {
-    window.scrollBy({ top: 400, behavior: 'smooth' });
-    return;
-  }
-
-  if (action === 'SCROLL_UP') {
-    window.scrollBy({ top: -400, behavior: 'smooth' });
-    return;
-  }
-
-  // ── APP LAUNCHING ──
-  if (action === 'OPEN_APP' || action === 'OPEN_AND_SEND' || action === 'OPEN_AND_SEARCH' || action === 'OPEN_AND_DO') {
-
-    const APP_INTENTS: Record<string, { intent: string; web: string }> = {
-      whatsapp: {
-        intent: 'intent://#Intent;package=com.whatsapp;scheme=whatsapp;end',
-        web: 'https://api.whatsapp.com/',
-      },
-      youtube: {
-        intent: 'intent://#Intent;package=com.google.android.youtube;scheme=vnd.youtube;end',
-        web: 'https://www.youtube.com',
-      },
-      spotify: {
-        intent: 'intent://#Intent;package=com.spotify.music;scheme=spotify;end',
-        web: 'https://open.spotify.com',
-      },
-      maps: {
-        intent: 'intent://maps.google.com/maps#Intent;package=com.google.android.apps.maps;scheme=https;end',
-        web: 'https://maps.google.com',
-      },
-      instagram: {
-        intent: 'intent://#Intent;package=com.instagram.android;scheme=instagram;end',
-        web: 'https://www.instagram.com',
-      },
-      gmail: {
-        intent: 'intent://#Intent;package=com.google.android.gm;scheme=googlegmail;end',
-        web: 'mailto:',
-      },
-      settings: {
-        intent: 'intent://#Intent;action=android.settings.SETTINGS;end',
-        web: '',
-      },
-      camera: {
-        intent: 'intent://#Intent;action=android.media.action.IMAGE_CAPTURE;end',
-        web: '',
-      },
-    };
-
-    if (t.includes('phone') || t.includes('dialer') || t.includes('call')) {
-      window.location.href = `tel:${text || ''}`;
-      return;
-    }
-
-    let appConfig: { intent: string; web: string } | null = null;
-    for (const [key, config] of Object.entries(APP_INTENTS)) {
-      if (t.includes(key) || key.includes(t)) {
-        appConfig = config;
-        break;
-      }
-    }
-
-    if (isNative && appConfig) {
-      try {
-        await AppLauncher.openUrl({ url: appConfig.intent });
-        return;
-      } catch (e) {
-        console.warn('Intent launch failed, trying web fallback:', e);
-      }
-    }
-
-    const webUrl = appConfig?.web || `https://www.google.com/search?q=${encodeURIComponent(t + ' app')}`;
-    if (webUrl) {
-      try {
-        await AppLauncher.openUrl({ url: webUrl });
-      } catch {
-        window.open(webUrl, '_blank');
-      }
-    }
-    return;
-  }
-
-  // ── SEARCH ──
-  if (action === 'SEARCH' || action === 'OPEN_AND_SEARCH') {
-    const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(text || '')}`;
-    try {
-      await AppLauncher.openUrl({ url: searchUrl });
-    } catch {
-      window.open(searchUrl, '_blank');
-    }
-    return;
-  }
-
-  // ── CALL ──
-  if (action === 'CALL') {
-    const telUrl = `tel:${text || ''}`;
-    window.location.href = telUrl;
-    return;
-  }
+const apps:Record<string,{pkg:string,url:string}>={whatsapp:{pkg:'com.whatsapp',url:'https://www.whatsapp.com/'},youtube:{pkg:'com.google.android.youtube',url:'https://www.youtube.com/'},spotify:{pkg:'com.spotify.music',url:'https://open.spotify.com/'},maps:{pkg:'com.google.android.apps.maps',url:'https://maps.google.com/'},instagram:{pkg:'com.instagram.android',url:'https://www.instagram.com/'},gmail:{pkg:'com.google.android.gm',url:'https://mail.google.com/'},chrome:{pkg:'com.android.chrome',url:'https://www.google.com/'}};
+async function openUrl(url:string){if(Capacitor.isNativePlatform()){await AppLauncher.openUrl({url});}else{window.open(url,'_blank','noopener');}}
+export async function executeDeepLink(action:string,target?:string,text?:string){
+ const t=(target||'').toLowerCase().trim();
+ if(action==='BACK'||action==='HOME'){window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(action==='SCROLL_DOWN'||action==='SCROLL_UP'){window.scrollBy({top:action==='SCROLL_DOWN'?400:-400,behavior:'smooth'});return;}
+ if(action==='CLICK_ELEMENT'&&text==='focused'){const el=document.activeElement;if(el instanceof HTMLButtonElement&&!el.disabled&&!/emergency|sos|delete|remove|sign out|logout|call|send|share/i.test(el.textContent||''))el.click();return;}
+ if(action==='CALL'){const number=(text||'').replace(/[\s()-]/g,'');if(/^\+?\d{3,15}$/.test(number))window.location.href='tel:'+number;return;}
+ if(action==='SEARCH'||action==='OPEN_AND_SEARCH'){if(text?.trim())await openUrl(t==='youtube'?'https://www.youtube.com/results?search_query='+encodeURIComponent(text):'https://www.google.com/search?q='+encodeURIComponent(text));return;}
+ if(['OPEN_APP','OPEN_AND_SEND','OPEN_AND_DO'].includes(action)){const app=apps[t==='google maps'?'maps':t];if(!app)return;if(Capacitor.isNativePlatform()){try{const r=await AppLauncher.openUrl({url:app.pkg});if(r.completed)return;}catch{/* web fallback */}}await openUrl(app.url);}
 }

@@ -1,13 +1,13 @@
 {
   "appId": "com.sahayak.app",
-  "appName": "Sahayak",
+  "appName": "PulseEdge OS",
   "webDir": "dist",
   "android": {
-    "allowMixedContent": true,
-    "webContentsDebuggingEnabled": true
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
   },
   "server": {
     "androidScheme": "https",
-    "cleartext": true
+    "cleartext": false
   }
 }

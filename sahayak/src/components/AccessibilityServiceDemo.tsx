@@ -17,7 +17,7 @@ export function AccessibilityServiceDemo({ latestCommand }: AccessibilityService
     setIsEnabled(newState);
     toggleAccessibilityService(newState);
     if (newState) {
-      setLogs(['Service bound to com.sahayak.AccessibilityService', 'Waiting for commands...']);
+      setLogs(['Local demo log enabled', 'Waiting for commands...']);
     } else {
       setLogs([]);
     }
@@ -43,7 +43,7 @@ export function AccessibilityServiceDemo({ latestCommand }: AccessibilityService
     }
     
     if (id !== executionId.current) return;
-    setLogs(prev => [...prev, '> ✅ Execution Complete.']);
+    setLogs(prev => [...prev, '> Simulation complete.']);
     setIsExecuting(false);
   };
 
@@ -56,7 +56,7 @@ export function AccessibilityServiceDemo({ latestCommand }: AccessibilityService
         <div className="flex-1">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-black text-slate-900 font-display">
-              Universal App Control
+              Accessibility activity log
             </h2>
             {isEnabled && (
               <span className="flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase tracking-wider rounded-full border border-emerald-200">
@@ -66,7 +66,7 @@ export function AccessibilityServiceDemo({ latestCommand }: AccessibilityService
             )}
           </div>
           <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-            Grants permission to read screen hierarchy and dispatch touch/scroll intents hands-free inside <b>any installed app</b>.
+            Shows simulated command steps. This panel does not grant Android system accessibility permissions or control other apps.
           </p>
         </div>
       </div>
@@ -82,12 +82,12 @@ export function AccessibilityServiceDemo({ latestCommand }: AccessibilityService
         {isEnabled ? (
           <>
             <CheckCircle size={16} className="text-emerald-600" />
-            <span>Accessibility Service Active</span>
+            <span>Demo log enabled</span>
           </>
         ) : (
           <>
             <ShieldCheck size={16} />
-            <span>Enable Android Accessibility Service</span>
+            <span>Enable demo log</span>
           </>
         )}
       </button>
@@ -96,7 +96,7 @@ export function AccessibilityServiceDemo({ latestCommand }: AccessibilityService
         <div className="mt-1 bg-slate-900 border border-slate-800 rounded-2xl p-4 font-mono text-xs text-emerald-400 overflow-hidden shadow-inner">
            <div className="flex items-center gap-2 text-slate-400 mb-2 border-b border-slate-800 pb-2 text-[11px]">
              <Terminal size={14} className="text-sky-400" />
-             <span className="font-bold text-slate-300">Accessibility Node Dispatcher</span>
+             <span className="font-bold text-slate-300">Simulated command log</span>
              {isExecuting && <Loader size={13} className="ml-auto text-sky-400 animate-spin" />}
            </div>
            

@@ -29,14 +29,15 @@ const KNOWN_APPS = [
  *   "Click the submit button"
  */
 export function parseCommand(transcript: string): Command {
+  if (!transcript.trim()) return { action: 'UNKNOWN', confidence: 0 };
   const doc = nlp(transcript);
   const lower = transcript.toLowerCase().trim();
 
   // ── 1. NAVIGATION (highest priority, short phrases) ──
-  if (/\b(go\s*back|back)\b/.test(lower)) {
+  if (/^(?:go\s+back|back)[.!]?$/.test(lower)) {
     return { action: 'BACK', confidence: 0.95 };
   }
-  if (/\b(go\s*home|home\s*screen)\b/.test(lower)) {
+  if (/^(?:go\s+home|home\s*screen)[.!]?$/.test(lower)) {
     return { action: 'HOME', confidence: 0.95 };
   }
   if (/\bscroll\s*down\b/.test(lower)) {
@@ -180,7 +181,7 @@ export function parseCommand(transcript: string): Command {
   if (/\bmute\b/.test(lower)) return { action: 'MUTE', confidence: 0.9 };
 
   // ── 10. SYSTEM / ACCESSIBILITY ──
-  if (/\bread\s*(screen|this|aloud|everything)\b/.test(lower)) {
+  if (/\bread\s*(screen|text|this|aloud|everything)\b/.test(lower)) {
     return { action: 'READ_SCREEN', confidence: 0.95 };
   }
   if (/\b(magnify|zoom\s*in)\b/.test(lower)) return { action: 'MAGNIFY', confidence: 0.9 };

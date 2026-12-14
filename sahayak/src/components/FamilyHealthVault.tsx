@@ -9,7 +9,6 @@ import {
   Clock,
   Trash2,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 
 export interface FamilyMember {
   id: string;
@@ -42,7 +41,7 @@ export interface HealthRecord {
 const DEFAULT_FAMILY: FamilyMember[] = [
   {
     id: 'mem-1',
-    name: 'Ramesh Kumar (Self)',
+    name: 'Example profile (Self)',
     relation: 'Self',
     age: 34,
     gender: 'Male',
@@ -71,7 +70,7 @@ const DEFAULT_FAMILY: FamilyMember[] = [
   },
   {
     id: 'mem-2',
-    name: 'Sushila Devi (Mother)',
+    name: 'Example profile (Mother)',
     relation: 'Mother',
     age: 62,
     gender: 'Female',
@@ -84,7 +83,7 @@ const DEFAULT_FAMILY: FamilyMember[] = [
         date: '24 Aug 2026',
         type: 'stethoscope',
         title: 'Acoustic Lung Stethoscope Check',
-        summary: 'Mild Bronchial Wheeze detected in lower right lobe. Inhaler advised.',
+        summary: 'Mild Bronchial Wheeze detected in lower right lobe. Example scenario only.',
         severity: 'caution',
         vitals: { lungSound: 'Wheeze (450Hz)', bpm: 82, spo2: 96 },
       },
@@ -93,7 +92,7 @@ const DEFAULT_FAMILY: FamilyMember[] = [
         date: '20 Aug 2026',
         type: 'anemia',
         title: 'Palpebral Sclera Optical Screening',
-        summary: 'Hemoglobin estimate 10.8 g/dL (Mild Anemia). Iron-rich diet advised.',
+        summary: 'Hemoglobin estimate 10.8 g/dL (Mild Anemia). Example scenario only.',
         severity: 'caution',
         vitals: { hbEstimate: 10.8 },
       },
@@ -146,7 +145,7 @@ export function FamilyHealthVault() {
     setActiveMemberId(newMember.id);
     setShowAddModal(false);
     setNewName('');
-    confetti({ particleCount: 30, spread: 50, origin: { y: 0.7 } });
+
   };
 
   const deleteRecord = (recordId: string) => {

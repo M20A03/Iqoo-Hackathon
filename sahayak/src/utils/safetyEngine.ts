@@ -15,7 +15,7 @@ export async function checkMedicationSafety(ocrText: string): Promise<SafetyChec
   const med = matches.length > 0 ? matches[0] : null;
 
   if (!med) {
-    return { isSafe: true, medication: null };
+    return { isSafe: false, medication: null, warning: 'Medicine not identified. Do not use this scan to decide whether to take medication.' };
   }
 
   // Get user's medication history from last 24 hours
@@ -31,9 +31,9 @@ export async function checkMedicationSafety(ocrText: string): Promise<SafetyChec
     return {
       isSafe: false,
       medication: med,
-      warning: `Stop! You already scanned or took ${med.brandName} recently.`,
-      hindiWarning: `रुकिए! आपने ${med.brandName} अभी कुछ देर पहले ली है।`,
-      kannadaWarning: `ನಿಲ್ಲಿಸಿ! ನೀವು ಇತ್ತೀಚೆಗೆ ${med.brandName} ಅನ್ನು ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ.`
+      warning: `A previous scan mentioned ${med.brandName}. A scan does not establish whether a dose was taken. Check your prescription or ask a pharmacist.`,
+      hindiWarning: `पहले स्कैन में ${med.brandName} मिला था। स्कैन दवा लेने का प्रमाण नहीं है।`,
+      kannadaWarning: `ಹಿಂದಿನ ಸ್ಕ್ಯಾನ್‌ನಲ್ಲಿ ${med.brandName} ಕಂಡುಬಂದಿದೆ. ಸ್ಕ್ಯಾನ್ ಔಷಧಿ ಸೇವನೆಯ ಪುರಾವೆಯಲ್ಲ.`
     };
   }
 
@@ -48,5 +48,5 @@ export async function checkMedicationSafety(ocrText: string): Promise<SafetyChec
     };
   }
 
-  return { isSafe: true, medication: med };
+  return { isSafe: false, medication: med, warning: 'No specific warning found in the limited local reference. This does not establish medication safety; confirm with a pharmacist or clinician.' };
 }

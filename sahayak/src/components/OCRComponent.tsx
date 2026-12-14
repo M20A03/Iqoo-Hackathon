@@ -137,7 +137,7 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
             Jan Aushadhi 85% Generic Price Matcher
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
-            50+ NLEM Essential Medicines &bull; CDSCO Safety Shield &bull; 10 Regional Languages
+            Local medicine reference &bull; Not a complete interaction check &bull; 10 Regional Languages
           </p>
         </div>
 
@@ -163,7 +163,7 @@ export function OCRComponent({ onTextExtracted, speakText }: OCRComponentProps) 
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 flex items-start gap-3 shadow-sm">
           <ShieldAlert className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
           <div className="text-xs leading-relaxed">
-            <p className="font-black text-sm">🚨 CDSCO SAFETY WARNING: DRUG CONTRAINDICATION</p>
+            <p className="font-black text-sm">🚨 MEDICATION REFERENCE — VERIFY WITH A PHARMACIST</p>
             <p className="mt-1">{safetyAlert}</p>
           </div>
         </div>

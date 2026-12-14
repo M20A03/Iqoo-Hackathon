@@ -10,21 +10,21 @@ interface EyeTrackingProps {
 export function EyeTracking({ isActive, onCommand }: EyeTrackingProps) {
   const { status, gestures, setGestures, videoRef, isMockMode } = useFaceTracking(isActive);
   const lastGestureTime = useRef<number>(0);
+  const blinkStart = useRef(0);
   const [dwellTimeSec, setDwellTimeSec] = useState<number>(1.2);
   const [dualConfirm, setDualConfirm] = useState<boolean>(true);
 
   useEffect(() => {
     if (!isActive) return;
 
-    const now = Date.now();
-    // Detect double blink or sustained blink (both eyes closed)
-    if (now - lastGestureTime.current > dwellTimeSec * 1000) {
-      if (gestures.blinkBoth) {
-        onCommand('read text'); // Default action for eye blink
-        lastGestureTime.current = now;
-      }
+    const now=Date.now();
+    if(gestures.blinkBoth){ if(!blinkStart.current) blinkStart.current=now; return; }
+    const duration=blinkStart.current ? now-blinkStart.current : 0;
+    blinkStart.current=0;
+    if(duration >= (dualConfirm ? dwellTimeSec*1000 : 350) && now-lastGestureTime.current>1500){
+      lastGestureTime.current=now; onCommand('read screen');
     }
-  }, [gestures, isActive, onCommand, dwellTimeSec]);
+  }, [gestures, isActive, onCommand, dwellTimeSec, dualConfirm]);
 
   if (!isActive) return null;
 
@@ -32,7 +32,7 @@ export function EyeTracking({ isActive, onCommand }: EyeTrackingProps) {
     setGestures(prev => ({ ...prev, blinkBoth: true }));
     setTimeout(() => {
       setGestures(prev => ({ ...prev, blinkBoth: false }));
-    }, 500);
+    }, Math.max(500, dwellTimeSec * 1000 + 100));
   };
 
   return (
@@ -44,7 +44,7 @@ export function EyeTracking({ isActive, onCommand }: EyeTrackingProps) {
           </div>
           <div>
             <h2 className="text-base font-black text-slate-900 font-display">
-              60 FPS Iris Gaze Tracking
+              Intentional blink control
             </h2>
             <p className="text-[10px] text-slate-400 font-mono">Anti-Midas Touch Guard</p>
           </div>
@@ -55,7 +55,7 @@ export function EyeTracking({ isActive, onCommand }: EyeTrackingProps) {
       </div>
 
       <p className="text-xs text-slate-600 leading-relaxed">
-        Anti-Midas dual-confirmation prevents accidental clicks while reading. Move eyes to screen center to focus, or blink firmly to trigger.
+        Anti-Midas dual-confirmation prevents accidental clicks while reading. Hold both eyes closed, then release to request in-app reading.
       </p>
 
       {/* DWELL THRESHOLD & CONTROLS */}

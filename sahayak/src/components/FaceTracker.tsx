@@ -10,12 +10,15 @@ interface FaceTrackerProps {
 export function FaceTracker({ onGesture, isActive }: FaceTrackerProps) {
   const { status, gestures, setGestures, videoRef, isMockMode } = useFaceTracking(isActive);
   const lastGestureTime = useRef<number>(0);
+  const armed = useRef(true);
   const [activeGestureToast, setActiveGestureToast] = useState<string | null>(null);
 
   // Handle detected gestures
   useEffect(() => {
     if (!isActive) return;
 
+    if (!gestures.headNodDown && !gestures.headTiltUp && !gestures.winkLeft && !gestures.winkRight && !gestures.smile) { armed.current = true; return; }
+    if (!armed.current) return;
     const now = Date.now();
     if (now - lastGestureTime.current > 850) {
       let triggered: string | null = null;
@@ -37,15 +40,10 @@ export function FaceTracker({ onGesture, isActive }: FaceTrackerProps) {
       } else if (gestures.smile) {
         triggered = 'SMILE';
         label = '😊 Smile -> Click Element';
-      } else if (gestures.mouthOpen) {
-        triggered = 'OPEN_MOUTH';
-        label = '👄 Mouth Open -> Scrolled Down';
-      } else if (gestures.eyebrowsRaised) {
-        triggered = 'EYEBROWS_RAISED';
-        label = '🤨 Eyebrows Raised -> Scrolled Up';
       }
 
       if (triggered && label) {
+        armed.current = false;
         onGesture(triggered);
         lastGestureTime.current = now;
         setActiveGestureToast(label);
@@ -75,7 +73,7 @@ export function FaceTracker({ onGesture, isActive }: FaceTrackerProps) {
               Human-Centric Face Gestures
             </h3>
             <p className="text-[10px] text-slate-400 font-mono">
-              {isMockMode ? 'Interactive Simulator' : 'Zero-Speech Conflict Active'}
+              {isMockMode ? 'Interactive Simulator' : 'Experimental face control'}
             </p>
           </div>
         </div>

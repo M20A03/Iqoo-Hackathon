@@ -44,7 +44,8 @@ function App() {
   const [currentMode, setCurrentMode] = useState<ControlMode>('diagnostics');
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [hybridCamera, setHybridCamera] = useState<'face' | 'eye'>('face');
+  const [breathEnabled, setBreathEnabled] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showEmergencySos, setShowEmergencySos] = useState(false);
@@ -62,7 +63,9 @@ function App() {
 
   // --- Process Voice / Switch / Eye Command ---
   const handleCommand = useCallback(async (transcript: string) => {
+    if (!transcript.trim()) return;
     const result = await processVoiceCommand(transcript, ocrText);
+    if (result.type === 'EMERGENCY') { setShowEmergencySos(true); setLatestCommand(null); return; }
     setLatestCommand(result);
 
     // Save to local offline storage (IndexedDB)
@@ -79,7 +82,7 @@ function App() {
 
     // Direct execution of system/browser/app intents
     if (result.type) {
-      executeDeepLink(result.type, result.command?.target, result.command?.text);
+      await executeDeepLink(result.type, result.command?.target, result.command?.text ?? result.command?.contact).catch(() => console.warn('Action unavailable'));
     }
   }, [ocrText, processVoiceCommand]);
 
@@ -91,13 +94,12 @@ function App() {
     }
   }, [handleCommand]);
 
-  useSilentSpeech(currentMode === 'voice' || currentMode === 'hybrid', handleSilentSpeech);
+  useSilentSpeech(breathEnabled && currentMode === 'switch', handleSilentSpeech);
 
   // --- Auth Listener ---
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      setAuthLoading(false);
       if (currentUser) {
         setIsAuthOpen(false); // Close modal on success
       }
@@ -107,7 +109,7 @@ function App() {
 
   // --- Dynamic Body Classes based on mode ---
   useEffect(() => {
-    document.body.className = ''; // Reset
+    document.body.classList.remove('mode-visual', 'mode-motor', 'mode-cognitive');
     if (currentMode === 'eye') {
       document.body.classList.add('mode-visual');
     } else if (currentMode === 'switch') {
@@ -123,48 +125,24 @@ function App() {
   }, []);
 
   const handleFaceGesture = useCallback((gesture: string) => {
-    if (gesture === 'HEAD_NOD_DOWN' || gesture === 'OPEN_MOUTH') {
-      handleCommand('scroll down');
-      window.scrollBy({ top: 400, behavior: 'smooth' });
-      document.documentElement.scrollBy({ top: 400, behavior: 'smooth' });
-      document.body.scrollBy({ top: 400, behavior: 'smooth' });
-    } else if (gesture === 'HEAD_TILT_UP' || gesture === 'EYEBROWS_RAISED' || gesture === 'DOUBLE_EYEBROW_RAISE') {
-      handleCommand('scroll up');
-      window.scrollBy({ top: -400, behavior: 'smooth' });
-      document.documentElement.scrollBy({ top: -400, behavior: 'smooth' });
-      document.body.scrollBy({ top: -400, behavior: 'smooth' });
-    } else if (gesture === 'SMILE') {
-      handleCommand('click focused');
-    } else if (gesture === 'BLINK_LEFT' || gesture === 'SUSTAINED_WINK_LEFT') {
-      handleCommand('go back');
-      window.history.back();
-    } else if (gesture === 'BLINK_RIGHT') {
-      handleCommand('go home');
+    if (gesture === 'BLINK_LEFT' || gesture === 'BLINK_RIGHT') {
+      setCurrentMode('diagnostics');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
+    const commands: Record<string, string> = { HEAD_NOD_DOWN: 'scroll down', HEAD_TILT_UP: 'scroll up', SMILE: 'click focused' };
+    if (commands[gesture]) void handleCommand(commands[gesture]);
   }, [handleCommand]);
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-900 font-sans">
-        <div className="flex flex-col items-center gap-4 text-center">
-           <div className="w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
-           <p className="text-xl font-black text-slate-900">PulseEdge-OS</p>
-           <p className="text-xs text-sky-600 font-bold uppercase tracking-widest animate-pulse">Initializing Snapdragon NPU &amp; Neural Engine...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="app-container min-h-screen bg-gradient-to-br from-slate-50 via-sky-50/30 to-slate-100 text-slate-900 p-4 font-sans max-w-5xl mx-auto flex flex-col gap-6 antialiased overflow-x-hidden">
       {/* Top Telemetry HUD Pill & Human Action Bar */}
-      <div className="flex items-center justify-between gap-2 rounded-3xl border border-white/90 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-white/90 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <Logo showText={true} size={36} />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Feature Discovery Tour */}
           <button
             onClick={() => setShowDiscoveryTour(true)}
@@ -195,7 +173,7 @@ function App() {
           {/* Senior / Tremor View Toggle */}
           <button
             onClick={() => setSeniorMode(!seniorMode)}
-            className={`hidden md:flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
               seniorMode ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-slate-50 text-slate-700 border-slate-200'
             }`}
           >
@@ -266,10 +244,18 @@ function App() {
         </div>
       )}
 
+      <section className="rounded-3xl bg-slate-950 text-white p-6 shadow-lg">
+        <span className="text-xs font-bold text-sky-300 uppercase tracking-widest">PulseEdge OS · Version 2</span>
+        <h1 className="text-2xl font-black mt-2">Your accessibility workspace</h1>
+        <p className="text-sm text-slate-300 mt-2">Sign-in is optional. Choose a control mode below. Medical readings are educational simulations, not patient measurements.</p>
+        <div className="flex flex-wrap gap-2 mt-4"><button className="rounded-xl bg-sky-500 text-slate-950 font-bold px-4 py-3" onClick={() => setCurrentMode('face')}>Face control</button><button className="rounded-xl border border-slate-600 px-4 py-3" onClick={() => setCurrentMode('voice')}>Voice control</button><button className="rounded-xl border border-slate-600 px-4 py-3" onClick={() => setCurrentMode('switch')}>Switch control</button></div>
+      </section>
       {/* Control Mode Selection */}
       <ModeSelector currentMode={currentMode} onModeChange={setCurrentMode} />
 
       {/* Main Grid Layout */}
+      {currentMode === 'hybrid' && <div className="flex flex-wrap gap-3"><span>Camera mode:</span><button aria-pressed={hybridCamera === 'face'} onClick={() => setHybridCamera('face')}>Face gestures</button><button aria-pressed={hybridCamera === 'eye'} onClick={() => setHybridCamera('eye')}>Eye control</button></div>}
+      {currentMode === 'switch' && <label className="flex gap-3 items-center"><input type="checkbox" checked={breathEnabled} onChange={e => setBreathEnabled(e.target.checked)} /> Enable experimental breath-click microphone input</label>}
       <main className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">
         {/* Left Column: Primary Diagnostics / Input Engine (7/12) */}
         <div className="lg:col-span-7 flex flex-col gap-6">
@@ -308,14 +294,14 @@ function App() {
           {/* Mode 4 & 5: Face & Eye Trackers */}
           {(currentMode === 'face' || currentMode === 'eye' || currentMode === 'hybrid') && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {(currentMode === 'face' || currentMode === 'hybrid') && (
+              {(currentMode === 'face' || (currentMode === 'hybrid' && hybridCamera === 'face')) && (
                 <FaceTracker
                   isActive={true}
                   onGesture={handleFaceGesture}
                 />
               )}
 
-              {(currentMode === 'eye' || currentMode === 'hybrid') && (
+              {(currentMode === 'eye' || (currentMode === 'hybrid' && hybridCamera === 'eye')) && (
                 <EyeTracking
                   isActive={true}
                   onCommand={handleCommand}
@@ -373,13 +359,13 @@ function App() {
       <footer className="text-center mt-6 pb-8 flex flex-col items-center gap-3 border-t border-slate-200 pt-6">
         <div className="flex flex-wrap justify-center items-center gap-4 text-[10px] font-bold uppercase tracking-wider text-slate-500">
           <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> 100% Offline Edge-AI
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Local controls · optional network features
           </span>
           <span className="flex items-center gap-1 text-sky-700">
             <Smartphone size={12} /> OriginOS Office Kit Ready
           </span>
           <span className="flex items-center gap-1 text-slate-600">
-             <Globe size={12} /> WCAG AAA Accessible
+             <Globe size={12} /> Accessibility controls
           </span>
         </div>
         <p className="text-[11px] text-slate-500 font-medium italic">PulseEdge-OS &bull; Air-Gapped Medical Diagnostics &amp; Zero-Touch Neuro-Accessibility</p>

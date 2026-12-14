@@ -29,7 +29,7 @@ export function processCommand(transcript: string, currentScreenContext?: string
       break;
 
     case 'OPEN_AND_SEND':
-      response = `Opening ${command.target} to send "${command.text}" to ${command.contact}.`;
+      response = `Requesting ${command.target}. You must enter and send the message yourself.`;
       logs = [
         `Launching ${command.target}.`,
         `Waiting for ${command.target} to load.`,
@@ -40,7 +40,7 @@ export function processCommand(transcript: string, currentScreenContext?: string
         `Typing message: "${command.text}"`,
         `Locating send button.`,
         `Dispatching ACTION_CLICK on send button.`,
-        `✅ Message sent successfully.`,
+        `Simulation only — no message was sent.`,
       ];
       break;
 
@@ -70,13 +70,13 @@ export function processCommand(transcript: string, currentScreenContext?: string
 
     // ── CALLING ──
     case 'CALL':
-      response = `Calling ${command.contact}${command.target !== 'phone' ? ` on ${command.target}` : ''}.`;
+      response = `Dialer request only; a valid number is required. No call is confirmed.`;
       logs = [
         `Resolving contact: "${command.contact}".`,
         `Found phone number for ${command.contact}.`,
         `Launching ${command.target || 'Phone'} dialer.`,
         `Dispatching ACTION_CALL intent.`,
-        `📞 Call initiated.`,
+        `Simulation only — no call confirmed.`,
       ];
       break;
 
@@ -189,7 +189,7 @@ export function processCommand(transcript: string, currentScreenContext?: string
 
     // ── SYSTEM / ACCESSIBILITY ──
     case 'READ_SCREEN':
-      response = currentScreenContext || 'Reading the current screen content aloud.';
+      response = currentScreenContext || 'No scanned text available. System screen reading is not connected.';
       logs = [
         'Traversing active window view hierarchy.',
         'Extracting text and content descriptions from all nodes.',
@@ -235,12 +235,12 @@ export function processCommand(transcript: string, currentScreenContext?: string
 
     // ── EMERGENCY ──
     case 'EMERGENCY':
-      response = '🚨 Emergency mode activated! Calling your emergency contact.';
+      response = 'Emergency options requested. No call or message sent.';
       logs = [
         '🚨 EMERGENCY DETECTED.',
         'Loading emergency contact from settings.',
         'Initiating emergency call.',
-        'Sending SOS SMS with GPS location.',
+        'No SMS or location transmitted.',
         'Playing alert tone.',
       ];
       break;

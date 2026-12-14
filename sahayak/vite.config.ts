@@ -1,4 +1,6 @@
 import { defineConfig } from 'vite'
+import { cpSync, mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -7,6 +9,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 15000, // suppress warnings for large WASM/ML bundles
   },
   plugins: [
+    { name: 'bundle-local-vision-assets', buildStart() { const target=resolve('public/vision/wasm'); mkdirSync(target,{recursive:true}); cpSync(resolve('node_modules/@mediapipe/tasks-vision/wasm'),target,{recursive:true}); } },
     react(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -32,7 +35,7 @@ export default defineConfig({
         ]
       },
       manifest: {
-        name: 'Sahayak - Physical Edition',
+        name: 'PulseEdge OS — Sahayak',
         short_name: 'Sahayak',
         description: 'Hands-free, voice-first accessibility assistant for physical disabilities.',
         theme_color: '#000000',
@@ -40,12 +43,12 @@ export default defineConfig({
         display: 'standalone',
         icons: [
           {
-            src: 'pwa-192x192.png',
+            src: 'icons/icon-192.png',
             sizes: '192x192',
             type: 'image/png'
           },
           {
-            src: 'pwa-512x512.png',
+            src: 'icons/icon-512.png',
             sizes: '512x512',
             type: 'image/png'
           }

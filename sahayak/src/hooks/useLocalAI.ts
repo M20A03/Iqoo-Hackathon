@@ -7,11 +7,11 @@ export function useLocalAI() {
 
   const processVoiceCommand = useCallback(async (transcript: string, context?: string) => {
     setLoading(true);
-    const result = processCommand(transcript, context);
-    
-    setHistory(prev => [result, ...prev]);
-    setLoading(false);
-    return result;
+    try {
+      const result = processCommand(transcript, context);
+      setHistory(prev => [result, ...prev].slice(0, 100));
+      return result;
+    } finally { setLoading(false); }
   }, []);
 
   return { history, loading, processVoiceCommand };

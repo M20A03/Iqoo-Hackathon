@@ -13,7 +13,6 @@ import {
   HelpCircle,
   HeartPulse,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { HumanAnatomyGuide } from './HumanAnatomyGuide';
 import { SupportedLangCode } from '../utils/languageDict';
 
@@ -159,7 +158,7 @@ export function DiagnosticsComponent() {
         setBpm(Math.floor(72 + Math.random() * 8));
         setSpo2(Math.floor(97 + Math.random() * 2));
         setHrv(Math.floor(45 + Math.random() * 12));
-        confetti({ particleCount: 30, spread: 50, origin: { y: 0.75 } });
+
       }
     }, 200);
   };
@@ -173,13 +172,14 @@ export function DiagnosticsComponent() {
       vitals: { bpm, spo2, hrv, fitzpatrickType },
       stethAcoustics: { mode: stethMode, peakFreqHz: stethMode === 'wheeze' ? 480 : stethMode === 'crackle' ? 240 : 140, snrDb: ambientNoiseSnr },
       opticalBiomarkers: { mode: scleraMode, palpebralRgRatio: scleraMode === 'anemia' ? 0.62 : 1.28, scleraDeltaB: scleraMode === 'jaundice' ? 14.2 : 1.8, ambientLux },
-      cdssDisclaimer: 'Class II Triage Screening Support Only (CDSCO Guidelines). Not a substitute for lab clinical pathology.',
+      cdssDisclaimer: 'Synthetic educational data. Not a medical device or patient report.',
     };
     return btoa(JSON.stringify(rawData));
   };
 
   return (
     <div className="space-y-6">
+      <p role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 font-bold">Educational simulation only. Values, waveforms, images, reports and QR patterns are generated examples, not actual measurements or validated diagnoses. Do not use them for medical decisions.</p>
       {/* CDSS CLINICAL TRIAGE & REGULATORY BADGE */}
       <div className="rounded-2xl border border-sky-200 bg-gradient-to-r from-sky-50 to-blue-50 p-4 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -189,7 +189,7 @@ export function DiagnosticsComponent() {
             </div>
             <div>
               <h3 className="text-sm font-black text-slate-900">
-                PulseEdge-OS &bull; Clinical Decision Support &amp; Triage System (CDSS)
+                PulseEdge-OS &bull; Educational Diagnostic Simulator
               </h3>
               <p className="text-[11px] text-slate-600">
                 CDSCO-Compliant Air-Gapped Triage &bull; 95% Confidence Interval (&plusmn;8.5%) &bull; 100% Offline
@@ -202,7 +202,7 @@ export function DiagnosticsComponent() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow hover:bg-slate-800 active:scale-95 transition-all"
             >
               <QrCode className="h-3.5 w-3.5 text-cyan-400" />
-              <span>Offline Doctor QR</span>
+              <span>Demo QR preview</span>
             </button>
             <button
               onClick={() => setShowReportModal(true)}
@@ -728,12 +728,12 @@ export function DiagnosticsComponent() {
                 </svg>
               </div>
               <p className="text-[10px] font-mono text-center text-slate-600 break-all px-2">
-                SHA256: {getEncryptedQrPayload().slice(0, 48)}...
+                Demo payload: {getEncryptedQrPayload().slice(0, 48)}...
               </p>
             </div>
 
             <div className="p-3 rounded-xl bg-sky-50 border border-sky-100 text-[11px] text-sky-900 leading-relaxed">
-              <strong>Doctor Station Instruction:</strong> Point the Primary Health Centre (PHC) tablet camera at this QR code. The encrypted diagnostic report is ingested instantly with zero mobile data or Wi-Fi required.
+              <strong>Doctor Station Instruction:</strong> This is a decorative QR example, not a scannable or encrypted medical transfer.
             </div>
 
             <button
@@ -758,7 +758,7 @@ export function DiagnosticsComponent() {
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-slate-900 text-base">PulseEdge-OS Clinical Telemetry Report</h3>
+                  <h3 className="font-black text-slate-900 text-base">PulseEdge-OS DEMO — Not a patient report</h3>
                   <p className="text-[11px] font-mono text-slate-500">Record #IQOO-CDSS-8942-TRIAGE</p>
                 </div>
               </div>

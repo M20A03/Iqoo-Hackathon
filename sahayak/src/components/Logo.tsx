@@ -33,7 +33,7 @@ export function Logo({ size = 40, className = "", showText = false }: LogoProps)
             </span>
           </div>
           <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-500 mt-0.5">
-            Sahayak &bull; NPU Air-Gapped
+            Sahayak &bull; Accessibility Workspace
           </span>
         </div>
       )}
