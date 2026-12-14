@@ -4,3 +4,6 @@ Verdict: BLOCKED for production. Rollback: previously passing RC2 commit 8cb2e65
 
 ## Reconstruction update
 Website canonicalisation and app dead-code cleanup committed. Corrected app revision 36fa190 passed browser and Android build. Aligned dependency migration candidate 49374588006 passed native build and reported zero production npm audit findings; hash-verified candidate lockfile promotion requires exact main-commit regression and audit. Production remains blocked by hardware tests, complete accessibility/security coverage and authorised signing. Preserve prior debug APK artifact 49374588066 as rollback.
+
+## 6.0 alpha.1 transition
+RC4 exact commit 04e337e passed Android, browser and emulator API 30/35/36. 6.0 alpha uses task-oriented home, persistent registered scanner, draft language packs and English grouped keyboard. New exact-commit tests required; no physical or intended-user acceptance. Do not publish as production. External application interaction relies on Android accessibility tools; no new sensitive permission. Rollback artifact 49385177674.

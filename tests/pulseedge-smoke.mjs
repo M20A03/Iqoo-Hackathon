@@ -49,8 +49,10 @@ try{
   await dialog.getByRole('button',{name:'Close',exact:true}).focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Close emergency options');
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   assert.equal(await dialog.count(),0);
+  await page.goto('http://127.0.0.1:4173/#keyboard');await page.getByRole('button',{name:'ABCDEF',exact:true}).click();await page.getByRole('button',{name:'A',exact:true}).click();await page.getByRole('button',{name:'Clear',exact:true}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await page.locator('.pe-message').innerText(),'a');
   await page.goto('http://127.0.0.1:4173/#history');await page.getByText('No saved items.',{exact:false}).waitFor();
   await page.goto('http://127.0.0.1:4173/#settings');
+  await page.getByRole('button',{name:'தமிழ்',exact:true}).click();await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-communication').click();await page.getByRole('button',{name:'எனக்கு தண்ணீர் வேண்டும்',exact:true}).click();await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-settings').click();await page.getByRole('button',{name:'English (India)',exact:true}).click();
   await page.getByRole('checkbox',{name:/Large controls/i}).check();
   await page.getByLabel('Workspace theme').selectOption('dark');
   await page.getByLabel('Smile',{exact:true}).selectOption('read screen');
