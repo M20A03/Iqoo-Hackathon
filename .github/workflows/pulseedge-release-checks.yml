@@ -30,7 +30,11 @@ jobs:
           node-version: '22'
       - name: Report production dependency advisories
         working-directory: sahayak
-        run: npm audit --omit=dev --json > ../npm-audit.json
+        run: |
+          status=0
+          npm audit --omit=dev --json > ../npm-audit.json || status=$?
+          node -e 'const r=require("../npm-audit.json"); console.log(JSON.stringify({counts:r.metadata?.vulnerabilities,error:r.error,packages:Object.entries(r.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable}))},null,2))'
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

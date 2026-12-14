@@ -42,3 +42,6 @@ RC1 commit 16effaa passed browser smoke tests and Android debug APK assembly, si
 
 ## Additional RC2 accessibility work
 Saved gesture mappings restrict recognition to safe in-app actions, winks/smile disabled by default, adjustable head threshold, truthful gesture feedback, shared speech language, English image OCR in Reading Desk, and expanded browser persistence tests. OCR language assets may require network. Website links to the previously successful RC1 artifact; source build and deployment must be verified independently.
+
+## Cloud privacy and release gates
+Community publishing is opt-in at build time via VITE_ENABLE_COMMUNITY=true, and disabled by default pending server-side verification. Removed fake forum fallback, public email/display-name author fields and swallowed write errors. `sahayak/firestore.rules.candidate` is a proposed deny-by-default rule set, not deployed; test with Firebase Emulator and review other collections before activation. The first npm production audit exited nonzero; advisory details must be reviewed before release. No audited cloud sync or public community security guarantee is claimed.

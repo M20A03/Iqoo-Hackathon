@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /forum/{postId} {
+   allow read: if true;
+   allow create: if request.auth != null
+    && request.resource.data.keys().hasOnly(['title','description','category','author','authorId','timestamp','replies'])
+    && request.resource.data.keys().hasAll(['title','description','category','author','authorId','timestamp','replies'])
+    && request.resource.data.authorId == request.auth.uid
+    && request.resource.data.author == 'Community member'
+    && request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 100
+    && request.resource.data.description is string && request.resource.data.description.size() >= 3 && request.resource.data.description.size() <= 1000
+    && request.resource.data.category in ['General','Eye/Face Tracking','Voice Controls','Switch Controls']
+    && request.resource.data.timestamp is string && request.resource.data.timestamp.size() <= 32
+    && request.resource.data.replies == 0;
+   allow delete: if request.auth != null && resource.data.authorId == request.auth.uid;
+   allow update: if false;
+  }
+  match /{document=**} { allow read, write: if false; }
+ }
+}
