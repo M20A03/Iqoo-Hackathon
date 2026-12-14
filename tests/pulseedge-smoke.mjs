@@ -55,6 +55,7 @@ try{
   await page.goto('http://127.0.0.1:4173/#history');await page.getByText('No saved items.',{exact:false}).waitFor();
   await page.goto('http://127.0.0.1:4173/#settings');
   await page.getByRole('button',{name:'தமிழ்',exact:true}).click();await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-communication').click();await page.getByRole('button',{name:'எனக்கு தண்ணீர் வேண்டும்',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.pe-message')?.textContent==='எனக்கு தண்ணீர் வேண்டும்');await page.getByRole('button',{name:'Back to overview'}).click();await page.getByTestId('go-settings').click();await page.getByRole('button',{name:'English (India)',exact:true}).click();
+  await page.getByRole('button',{name:'Personalise language pack',exact:true}).click();await page.getByRole('button',{name:'Export editable JSON',exact:true}).click();assert.match(await page.locator('#locale-json').inputValue(),/"phrases"/);await page.getByRole('button',{name:'Personalise language pack',exact:true}).click();
   await page.getByRole('checkbox',{name:/Large controls/i}).check();
   await page.getByLabel('Workspace theme').selectOption('dark');
   await page.getByLabel('Smile',{exact:true}).selectOption('read screen');

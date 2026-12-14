@@ -3,6 +3,7 @@ import {Capacitor} from '@capacitor/core';
 import {SUPPORTED_INDIAN_LANGUAGES, type SupportedLangCode} from '../utils/languageDict';
 import {Device} from '../utils/deviceBridge';
 
+export async function isSpeechPlaying(){try{if(Capacitor.isNativePlatform())return (await Device.speechOutputStatus()).speaking;return 'speechSynthesis' in window&&window.speechSynthesis.speaking;}catch{return false;}}
 export function stopAudio(){if('speechSynthesis' in window)window.speechSynthesis.cancel();if(Capacitor.isNativePlatform())void Device.stopSpeech().catch(()=>{});}
 export async function playSpeech(text:string,langCode:SupportedLangCode='en'):Promise<boolean>{
  const clean=text.trim().slice(0,4000);if(!clean||document.hidden)return false;

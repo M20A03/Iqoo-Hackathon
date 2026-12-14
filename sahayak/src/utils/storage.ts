@@ -91,4 +91,4 @@ export async function setSetting(key: string, value: any) {
 export async function testLocalDatabase(){const db=await initDB();const key='qa-probe-'+Date.now()+'-'+Math.random();const tx=db.transaction('settings','readwrite');await tx.store.put({key,value:'probe'});const result=await tx.store.get(key);await tx.store.delete(key);await tx.done;return result?.value==='probe';}
 
 /** Atomic update to avoid losing concurrent local edits. */
-export async function updateSetting<T>(key:string,update:(old:unknown)=>T):Promise<T>{const db=await initDB();const tx=db.transaction('settings','readwrite');const row=await tx.store.get(key);const next=update(row?.value);await tx.store.put({key,value:next});await tx.done;return next;}
+export async function updateSetting<T>(key:string,update:(old:unknown)=>T):Promise<T>{const db=await initDB();const tx=db.transaction('settings','readwrite');const row=await tx.store.get(key);let next:T;try{next=update(row?.value);}catch(error){tx.abort();await tx.done.catch(()=>{});throw error;}await tx.store.put({key,value:next});await tx.done;return next;}

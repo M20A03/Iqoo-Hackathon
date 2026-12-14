@@ -2,8 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import {canonicalCommand,hasLocalePack} from '../utils/localePacks';
 import {useSpeechRecognition} from '../hooks/useSpeechRecognition';
 import {SUPPORTED_INDIAN_LANGUAGES,type SupportedLangCode} from '../utils/languageDict';
-interface Props{onCommandParsed:(transcript:string)=>void|Promise<void>;language:SupportedLangCode;onLanguageChange:(language:SupportedLangCode)=>void;onSessionChange:(active:boolean)=>void}
-export function VoiceComponent({onCommandParsed,language,onLanguageChange,onSessionChange}:Props){
+interface Props{onCommandParsed:(transcript:string)=>void|Promise<void>;language:SupportedLangCode;onLanguageChange:(language:SupportedLangCode)=>void;onSessionChange:(active:boolean)=>void;resolveCommand?:(text:string)=>string}
+export function VoiceComponent({onCommandParsed,language,onLanguageChange,onSessionChange,resolveCommand=canonicalCommand}:Props){
  const {isListening,transcript,error,startListening,stopListening,resetTranscript,phase,offline,setOffline,timeoutMs,setTimeoutMs,silenceMs,setSilenceMs}=useSpeechRecognition(language);
  const [typed,setTyped]=useState(''),[heard,setHeard]=useState(''),[repeat,setRepeat]=useState(false);
  const callback=useRef(onCommandParsed);callback.current=onCommandParsed;
@@ -12,7 +12,7 @@ export function VoiceComponent({onCommandParsed,language,onLanguageChange,onSess
  useEffect(()=>{const hide=()=>{if(document.hidden){repeatRef.current=false;setRepeat(false);onSessionChange(false);if(timer.current)clearTimeout(timer.current);}};document.addEventListener('visibilitychange',hide);return()=>{document.removeEventListener('visibilitychange',hide);repeatRef.current=false;if(timer.current)clearTimeout(timer.current);};},[]);
  useEffect(()=>{if(error){repeatRef.current=false;setRepeat(false);onSessionChange(false);}},[error]);
  useEffect(()=>{if(!transcript||isListening)return;setHeard(transcript);resetTranscript();
- const normal=canonicalCommand(transcript).trim().toLowerCase().replace(/[.!?]+$/,'');
+ const normal=resolveCommand(transcript).trim().toLowerCase().replace(/[.!?]+$/,'');
  if(normal==='stop listening'||normal==='end voice session'){stop();return;}
  const safeRepeat=/^call\s+\S+/.test(normal)||/^(scroll (up|down)|volume (up|down)|increase volume|decrease volume|what time is it|time now|go home|go back|open (my )?planner|open communication board|open reading desk|open device controls|open trusted contacts|open app shortcuts|open offline centre|open pulseedge settings|open voice control|open help|open keyboard|open assistant|open offline centre|cancel dialer|large text|increase text size|stop audio)$/.test(normal);
  void Promise.resolve(callback.current(transcript)).finally(()=>{if(repeatRef.current&&safeRepeat&&!document.hidden)timer.current=setTimeout(startListening,700);else{repeatRef.current=false;setRepeat(false);onSessionChange(false);}});

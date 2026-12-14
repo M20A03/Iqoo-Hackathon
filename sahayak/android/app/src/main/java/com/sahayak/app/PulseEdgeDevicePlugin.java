@@ -234,6 +234,7 @@ public class PulseEdgeDevicePlugin extends Plugin {
   if (pendingSpeech != null) { PluginCall previous = pendingSpeech; pendingSpeech = null; previous.reject("Speech cancelled."); }
   if (tts != null && ttsReady) tts.stop();
  }
+ @PluginMethod public void speechOutputStatus(PluginCall call){getActivity().runOnUiThread(()->call.resolve(result("speaking",pendingSpeech!=null||(tts!=null&&ttsReady&&tts.isSpeaking()))));}
  @PluginMethod public void stopSpeech(PluginCall call) { getActivity().runOnUiThread(() -> { stopSpeechInternal(); call.resolve(); }); }
  @Override protected void handleOnPause() { paused = true; finishProbe(null,"Application inactive."); finishRecognition(null, "Application inactive."); stopSpeechInternal(); }
  @Override protected void handleOnResume() { paused = false; if(deferredRecognition!=null){PluginCall next=deferredRecognition;deferredRecognition=null;handler.removeCallbacks(permissionTimeout);startRecognition(next);} }

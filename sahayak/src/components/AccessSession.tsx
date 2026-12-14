@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,lazy,Suspense} from 'react';
-import {playSpeech,stopAudio} from '../hooks/useSpeechRecognition';
+import {playSpeech,stopAudio,isSpeechPlaying} from '../hooks/useSpeechRecognition';
 import {getSetting,setSetting} from '../utils/storage';
 const CameraInput=lazy(()=>import('./CameraInput'));
 export type AccessMode='touch'|'one-switch'|'two-switch'|'blink'|'face'|'face-scan';
@@ -26,11 +26,11 @@ export default function AccessSession({page,onActive,onHome,onBack,profile,langu
  useEffect(()=>{let live=true;void getSetting('access-profile-v6').then(v=>{if(live&&v){if(modes.includes(v.mode))setMode(v.mode);if(typeof v.speed==='number'&&v.speed>=1500&&v.speed<=8000)setSpeed(v.speed);setSpoken(v.spoken===true);}}).catch(()=>{}).finally(()=>{if(live)setLoaded(true)});return()=>{live=false};},[]);
  useEffect(()=>{if(profile){setMode(profile.mode);setSpeed(profile.speed);}},[profile]);
  useEffect(()=>{if(loaded)void setSetting('access-profile-v6',{mode,speed,spoken}).catch(()=>{});},[loaded,mode,speed,spoken]);
- useEffect(()=>{if(running&&spoken&&label&&!paused)void playSpeech(label,language);},[running,spoken,label,paused,language]);
+ useEffect(()=>{if(running&&spoken&&label&&!paused)void isSpeechPlaying().then(playing=>{if(!playing&&active.current&&!document.hidden)void playSpeech(label,language);});},[running,spoken,label,paused,language]);
  useEffect(()=>{if(blocked)haltRef.current();},[blocked]);
  useEffect(()=>{const hide=()=>{if(document.hidden)haltRef.current();};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[]);
  useEffect(()=>{if(!running)return;lockSelection(false);clear();const id=setTimeout(()=>stepRef.current(),100);return()=>{clearTimeout(id);cursor.current?.removeAttribute('data-access-highlight');cursor.current=null;};},[page,running]);
- useEffect(()=>{if(!running||paused||!['one-switch','blink','face-scan'].includes(mode)||(['blink','face-scan'].includes(mode)&&!ready))return;const id=setInterval(()=>{if(!holding.current)stepRef.current();},speed);return()=>clearInterval(id);},[running,mode,speed,ready,paused]);
+ useEffect(()=>{if(!running||paused||!['one-switch','blink','face-scan'].includes(mode)||(['blink','face-scan'].includes(mode)&&!ready))return;let alive=true,busy=false;const id=setInterval(()=>{if(holding.current||busy)return;busy=true;void isSpeechPlaying().then(playing=>{if(alive&&!playing&&!holding.current)stepRef.current();}).finally(()=>{busy=false;});},speed);return()=>{alive=false;clearInterval(id);};},[running,mode,speed,ready,paused]);
  useEffect(()=>{if(!running)return;const key=(e:KeyboardEvent)=>{if(document.hidden||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement||(e.target as HTMLElement)?.isContentEditable)return;if(e.key==='Escape'){if(document.querySelector('[role="dialog"][aria-modal="true"]'))return;e.preventDefault();e.stopPropagation();haltRef.current();return;}if(!['one-switch','two-switch'].includes(mode))return;if(pausedRef.current&&(e.key==='Enter'||e.code==='Space')){e.preventDefault();e.stopPropagation();pausedRef.current=false;setPaused(false);return;}if(e.key==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();chooseRef.current();}else if(mode==='two-switch'&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();e.stopPropagation();stepRef.current(e.key==='ArrowLeft'?-1:1);}};document.addEventListener('keydown',key,true);return()=>document.removeEventListener('keydown',key,true);},[running,mode]);
  // Observe registered controls appearing after async reads or inside a confirmation dialog.
  useEffect(()=>{if(!running)return;const o=new MutationObserver(()=>{if(!holding.current&&(!cursor.current||!eligible().includes(cursor.current)))stepRef.current();});o.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden','aria-hidden','inert']});return()=>o.disconnect();},[running]);

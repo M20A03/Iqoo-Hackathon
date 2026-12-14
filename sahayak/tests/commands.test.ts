@@ -33,3 +33,6 @@ test('script groups cover every scheduled-language profile',()=>{for(const lang 
 
 import {calibratedThreshold,signalRange} from '../src/utils/faceSignals.ts';
 test('personal calibration rejects very small movement and uses measured range',()=>{assert.equal(calibratedThreshold('smile',.03),null);assert.equal(calibratedThreshold('smile',.6),.33);assert.ok(Math.abs(signalRange('winkLeft',{...zeroScores,left:.7},{...zeroScores,left:.2})-.5)<1e-6);const result=classifyFace({...zeroScores,smile:.18},zeroScores,.07,.38,{smile:.12});assert.equal(result.smile,true);});
+
+import {blankLocale,validatePersonalLocale,mergeLocale,resolvePersonalCommand,phraseLanguage} from '../src/utils/personalLocale.ts';
+test('personal locale is validated and cannot override reserved commands',()=>{const p=blankLocale();p.phrases[2]='ᱫᱟᱜ';p.cmd[0]='ᱚᱲᱟᱜ';assert.ok(validatePersonalLocale(p));assert.equal(mergeLocale('sat',p).phrases[2],'ᱫᱟᱜ');assert.equal(phraseLanguage('sat',2,p),'sat');assert.equal(phraseLanguage('sat',3,p),'en');assert.equal(resolvePersonalCommand(p.cmd[0],p),'go home');assert.equal(resolvePersonalCommand(p.phrases[2],p),'speak phrase 2');p.cmd[0]='confirm dialer';assert.equal(validatePersonalLocale(p),null);assert.equal(validatePersonalLocale({home:[]}),null);});
