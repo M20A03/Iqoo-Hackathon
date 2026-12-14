@@ -12,6 +12,12 @@ import com.getcapacitor.annotation.ActivityCallback;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
+import android.content.ClipboardManager;
+import android.content.ClipData;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CodingErrorAction;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
@@ -43,7 +49,7 @@ public class PulseEdgeToolsPlugin extends Plugin {
  private static final String ALIAS="PulseEdgeNotesV1";
  private static final String PREFS="pulseedge_secure_notes";
  private PluginCall pendingReminderPermission;
- private boolean pickingContact;
+ private boolean pickingContact,pickingDocument;
  private JSObject flag(String key,boolean value){JSObject r=new JSObject();r.put(key,value);return r;}
  @PluginMethod public void navigationStatus(PluginCall call){getActivity().runOnUiThread(()->call.resolve(flag("enabled",PulseEdgeNavigationService.available())));}
  @PluginMethod public void navigate(PluginCall call){
@@ -78,9 +84,46 @@ public class PulseEdgeToolsPlugin extends Plugin {
    catch(Exception e){call.resolve(flag("opened",false));}
   });
  }
+ @PluginMethod public void pastePlainText(PluginCall call){
+  getActivity().runOnUiThread(()->{
+   if(!getActivity().hasWindowFocus()){call.reject("Open PulseEdge to paste text.");return;}
+   try{
+    ClipboardManager clipboard=(ClipboardManager)getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+    ClipData clip=clipboard==null?null:clipboard.getPrimaryClip();
+    CharSequence value=clip==null||clip.getItemCount()==0?null:clip.getItemAt(0).getText();
+    if(value==null||value.length()==0||value.length()>4000){call.reject("Clipboard has no plain text of at most 4000 characters.");return;}
+    call.resolve(new JSObject().put("text",value.toString()));
+   }catch(Exception e){call.reject("Clipboard text unavailable.");}
+  });
+ }
+ @PluginMethod public void pickTextDocument(PluginCall call){
+  getActivity().runOnUiThread(()->{
+   if(pickingContact||pickingDocument||!getActivity().hasWindowFocus()){call.reject("Document picker unavailable or busy.");return;}
+   try{pickingDocument=true;Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain");startActivityForResult(call,intent,"textDocumentPicked");}
+   catch(Exception e){pickingDocument=false;call.reject("No compatible text document picker.");}
+  });
+ }
+ @ActivityCallback private void textDocumentPicked(PluginCall call,ActivityResult result){
+  if(call==null){pickingDocument=false;return;}
+  if(result.getResultCode()!=Activity.RESULT_OK||result.getData()==null){pickingDocument=false;call.resolve(flag("selected",false));return;}
+  Uri uri=result.getData().getData();if(uri==null||!"content".equals(uri.getScheme())){pickingDocument=false;call.reject("Unsupported document result.");return;}
+  Context context=getContext().getApplicationContext();
+  new Thread(()->{
+   String text=null,error=null;
+   try(InputStream input=context.getContentResolver().openInputStream(uri);ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+    if(input==null)throw new java.io.IOException();
+    byte[] buffer=new byte[2048];int count;while((count=input.read(buffer))!=-1){if(bytes.size()+count>16000)throw new java.io.IOException("Text document too large.");bytes.write(buffer,0,count);}
+    text=StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes.toByteArray())).toString();
+    if(text.startsWith("\uFEFF"))text=text.substring(1);
+    if(text.trim().isEmpty()||text.length()>4000||text.indexOf(0)>=0){error="Choose a UTF-8 plain text document of at most 4000 characters.";}
+   }catch(Exception e){error="Document could not be read. Choose a UTF-8 plain text document under 16 KB.";}
+   final String value=text,failure=error;
+   getActivity().runOnUiThread(()->{pickingDocument=false;if(failure!=null)call.reject(failure);else call.resolve(new JSObject().put("selected",true).put("text",value));});
+  },"pulseedge-text-import").start();
+ }
  @PluginMethod public void pickPhoneContact(PluginCall call){
   getActivity().runOnUiThread(()->{
-   if(pickingContact||!getActivity().hasWindowFocus()){call.reject("Contact picker unavailable or already open.");return;}
+   if(pickingContact||pickingDocument||!getActivity().hasWindowFocus()){call.reject("Contact picker unavailable or already open.");return;}
    try{
     pickingContact=true;
     Intent intent=new Intent(Intent.ACTION_PICK).setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE);
