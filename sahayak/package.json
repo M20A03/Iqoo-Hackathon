@@ -15,11 +15,11 @@
     "test:commands": "node --experimental-strip-types --test tests/commands.test.ts"
   },
   "dependencies": {
-    "@capacitor/android": "^6.0.0",
-    "@capacitor/app-launcher": "^6.0.4",
-    "@capacitor/core": "^6.0.0",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app-launcher": "8.0.1",
+    "@capacitor/core": "8.7.1",
     "@mediapipe/tasks-vision": "^1.0.1",
-    "firebase": "^12.17.1",
+    "firebase": "13.5.0",
     "idb": "^8.0.3",
     "lucide-react": "^1.31.0",
     "react": "^18.3.1",
@@ -27,7 +27,7 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.5.0",
+    "@capacitor/cli": "8.7.1",
     "@eslint/js": "^9.13.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^20.11.0",
