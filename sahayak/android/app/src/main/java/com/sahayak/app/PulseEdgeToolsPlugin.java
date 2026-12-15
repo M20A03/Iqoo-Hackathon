@@ -51,11 +51,6 @@ public class PulseEdgeToolsPlugin extends Plugin {
  private PluginCall pendingReminderPermission;
  private boolean pickingContact,pickingDocument;
  private JSObject flag(String key,boolean value){JSObject r=new JSObject();r.put(key,value);return r;}
- @PluginMethod public void navigationStatus(PluginCall call){getActivity().runOnUiThread(()->call.resolve(flag("enabled",PulseEdgeNavigationService.available())));}
- @PluginMethod public void navigate(PluginCall call){
-  String action=call.getString("action","");
-  getActivity().runOnUiThread(()->{if(!getActivity().hasWindowFocus()){call.reject("Open PulseEdge before requesting navigation.");return;}call.resolve(flag("performed",PulseEdgeNavigationService.navigate(action)));});
- }
  @PluginMethod public void deviceState(PluginCall call){
   try{BatteryManager b=(BatteryManager)getContext().getSystemService(Context.BATTERY_SERVICE);AudioManager audio=(AudioManager)getContext().getSystemService(Context.AUDIO_SERVICE);JSObject r=new JSObject();
    int battery=b==null?-1:b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);

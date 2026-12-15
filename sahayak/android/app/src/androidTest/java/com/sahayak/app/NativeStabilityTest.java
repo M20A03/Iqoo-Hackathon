@@ -71,9 +71,16 @@ public class NativeStabilityTest {
    assertFalse(invoke(scenario,"return await p.PulseEdgeDevice.dial({number:'invalid'});").getBoolean("ok"));
    assertFalse(invoke(scenario,"return await p.PulseEdgeTools.changeVolume({direction:'invalid'});").getBoolean("ok"));
    assertFalse(invoke(scenario,"return await p.PulseEdgeTools.scheduleReminder({at:1});").getBoolean("ok"));
-   assertFalse(value(scenario,"return await p.PulseEdgeTools.navigate({action:'unsupported'});").getBoolean("performed"));
+   assertFalse(invoke(scenario,"return await p.PulseEdgeTools.navigate({action:'home'});").getBoolean("ok"));
    assertTrue(invoke(scenario,"await p.PulseEdgeDevice.cancelRecognition();await p.PulseEdgeDevice.stopSpeech();return {};").getBoolean("ok"));
   }
+ }
+ @Test public void installedPackageHasNoSensitiveSideloadServices() throws Exception {
+  android.content.Context context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
+  android.content.pm.PackageInfo info=context.getPackageManager().getPackageInfo(context.getPackageName(),android.content.pm.PackageManager.GET_PERMISSIONS|android.content.pm.PackageManager.GET_SERVICES);
+  java.util.Set<String> forbidden=new java.util.HashSet<>(java.util.Arrays.asList("android.permission.READ_SMS","android.permission.RECEIVE_SMS","android.permission.BIND_ACCESSIBILITY_SERVICE","android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"));
+  if(info.requestedPermissions!=null)for(String permission:info.requestedPermissions)assertFalse(permission,forbidden.contains(permission));
+  if(info.services!=null)for(android.content.pm.ServiceInfo service:info.services)assertFalse(service.name,forbidden.contains(service.permission));
  }
  @Test public void speechResourceQueriesNeverStartRecording() throws Exception {
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){

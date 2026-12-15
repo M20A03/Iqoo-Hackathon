@@ -18,3 +18,7 @@ Record APK version, exact commit, SHA-256, phone model, Android/Funtouch OS vers
 | L security | Create test note, hide, reopen, delete after confirmation. | Correct encrypted data lifecycle; no claim of separate biometric lock. |
 
 Record time, touches, assistance required, attempts, accidental selections, comfort, fatigue, errors and pass/fail for each. Leave unavailable measurements blank. Do not classify a classmate's successful demonstration as disability-user acceptance. Production requires independent intended-user and native-speaker evaluation.
+
+
+## Alpha.4 Play Protect correction
+Owner reported the sensitive-data install block when sharing an APK through WhatsApp. Canonical `sahayak` declared a custom Home/Back accessibility service, consistent with Google's enhanced fraud protection policy. Removed the service, its configuration, native bridge and UI actions entirely; retained foreground scanner, AAC, camera, speech and system accessibility settings. No claim of device-wide control. New versionCode 13, alpha.4. Inspect packaged manifest, run CI and install on the affected phone with Play Protect enabled. Exact reported APK was not supplied for analysis, so installation success must be confirmed. No attempt to bypass security; use official developer appeal if a compliant build remains blocked. Legacy prototypes are not release artifacts.

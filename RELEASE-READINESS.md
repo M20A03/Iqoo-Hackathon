@@ -20,3 +20,7 @@ Baseline 28870febbb07f08183c265bf97decb8d6316ce91 passed Android 49417929747, br
 Baseline c70f93a311fe2b5425dd33c7d339011685a50b05 passed Android 49419617275, browser 49419617280 and emulator 49419957385. New contact picker, speech preference, hardware inventory and AAC/composer changes require exact-commit validation. No claim of full engineering or production completion.
 
 See FINAL-COMPLETION-MATRIX.md for exact scoped feature status, MANUAL-PHONE-ACCEPTANCE.md for owner testing, and the engineering-vs-production distinction in ENGINEERING-LOOP.md. Latest document import increment and AAC changes require current CI validation.
+
+
+## Alpha.4 Play Protect correction
+Owner reported the sensitive-data install block when sharing an APK through WhatsApp. Canonical `sahayak` declared a custom Home/Back accessibility service, consistent with Google's enhanced fraud protection policy. Removed the service, its configuration, native bridge and UI actions entirely; retained foreground scanner, AAC, camera, speech and system accessibility settings. No claim of device-wide control. New versionCode 13, alpha.4. Inspect packaged manifest, run CI and install on the affected phone with Play Protect enabled. Exact reported APK was not supplied for analysis, so installation success must be confirmed. No attempt to bypass security; use official developer appeal if a compliant build remains blocked. Legacy prototypes are not release artifacts.

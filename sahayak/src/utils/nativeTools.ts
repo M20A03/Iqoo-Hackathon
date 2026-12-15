@@ -10,8 +10,6 @@ interface NativeTools {
  openDeviceSettings(options:{section:DeviceSettingsSection}):Promise<{opened:boolean}>;
  shareText(options:{text:string;confirmed:boolean}):Promise<{opened:boolean}>;
  testHaptic():Promise<{performed:boolean}>;
- navigationStatus():Promise<{enabled:boolean}>;
- navigate(options:{action:'home'|'back'}):Promise<{performed:boolean}>;
  deviceState():Promise<NativeDeviceState>;
  changeVolume(options:{direction:'up'|'down'}):Promise<{volume:number}>;
  saveNote(options:{text:string}):Promise<{saved:boolean}>;
