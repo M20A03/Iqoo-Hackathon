@@ -55,6 +55,25 @@ public class NativeStabilityTest {
  private JSONObject value(ActivityScenario<MainActivity> scenario,String body)throws Exception{
   JSONObject result=invoke(scenario,body);assertTrue(result.toString(),result.getBoolean("ok"));return result.getJSONObject("value");
  }
+
+ @Test public void mobileWorkspaceNavigationAndCompactControls() throws Exception {
+  try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   awaitWorkspace(scenario);
+   String[] routes={"home","voice","face","eye","switch","hybrid","shortcuts","diagnostics","pharma","vault","assistant","caregiver","iqoo","history","help","settings","communication","reading","planner","device","secure-note","reminder","contacts","keyboard","offline"};
+   for(String route:routes){
+    // DOM dispatch in real Android WebView: no external apps, recording, calling or sending.
+    assertEquals("Missing route "+route,"true",evaluate(scenario,"(()=>{const button=document.querySelector('#workspace-navigation [data-route="+route+"]');if(!button)return false;button.click();return true;})()"));
+    long deadline=System.currentTimeMillis()+12000;
+    String result="false";
+    do {
+     result=evaluate(scenario,"(()=>{const main=document.querySelector('#workspace-main');const details=document.querySelector('#access-session-details');const bar=document.querySelector('#access-session-bar');if(!main||main.dataset.page!=='"+route+"'||!details||!details.hidden||!bar||bar.getBoundingClientRect().height>150)return false;if(main.textContent.includes('Loading workspace…')||main.textContent.includes('PulseEdge could not open this screen'))return false;return Array.from(main.children).some(el=>el.id!=='access-session-bar'&&!el.matches('footer,.pe-page-intro,.pe-voice-panel.compact')&&el.getBoundingClientRect().height>0);})()");
+     if("true".equals(result))break;
+     Thread.sleep(200);
+    }while(System.currentTimeMillis()<deadline);
+    assertEquals("Rendered workspace / compact panel failed: "+route,"true",result);
+   }
+  }
+ }
  @Test public void deviceBridgeAndInvalidActions() throws Exception {
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
    awaitWorkspace(scenario);
