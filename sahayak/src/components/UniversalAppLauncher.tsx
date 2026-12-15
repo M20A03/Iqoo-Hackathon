@@ -107,11 +107,11 @@ const APPS_ECOSYSTEM: AppAction[] = [
 export function UniversalAppLauncher({onOpenCamera}:{onOpenCamera:()=>void}) {
   const [lastLaunched, setLastLaunched] = useState<string | null>(null);
   const [launchStatus, setLaunchStatus] = useState('');
+  const [busy,setBusy]=useState(false);
 
   const handleLaunch = async (app: AppAction) => {
-    setLastLaunched(null);
-    
-    const result=await executeDeepLink(app.action,app.target,app.param);setLaunchStatus(result);if(result.startsWith('Native launch requested')||result.startsWith('Browser fallback opened')||result.startsWith('Dialer opened'))setLastLaunched(app.name);
+    if(busy)return;setBusy(true);setLastLaunched(null);setLaunchStatus('');
+    try{const result=await executeDeepLink(app.action,app.target,app.param);setLaunchStatus(result);if(result.startsWith('Native launch requested')||result.startsWith('Browser fallback opened')||result.startsWith('Dialer opened'))setLastLaunched(app.name);}catch{setLaunchStatus('Unable to request this app. Check availability and try again.');}finally{setBusy(false);}
   };
 
   return (
@@ -160,14 +160,14 @@ export function UniversalAppLauncher({onOpenCamera}:{onOpenCamera:()=>void}) {
                     <Icon size={16} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-xs font-black text-slate-900 truncate">{app.name}</h3>
-                    <span className="text-[10px] text-slate-400 font-medium block truncate">{app.category}</span>
+                    <h3 className="text-sm font-bold text-slate-900 break-words">{app.name}</h3>
+                    <span className="text-xs text-slate-600 font-medium block break-words">{app.category}</span>
                   </div>
                 </div>
 
                 <button
-                  data-access-action="launch-app" aria-label={'Launch '+app.name} onClick={() => handleLaunch(app)}
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 shadow-xs active:scale-95 ${
+                  type="button" disabled={busy} data-access-action="launch-app" aria-label={'Launch '+app.name} onClick={() => handleLaunch(app)}
+                  className={`min-h-[48px] px-3 py-2 rounded-xl border text-sm font-bold transition-all flex items-center gap-1.5 shrink-0 shadow-xs active:scale-95 ${
                     isCurrent
                       ? 'bg-emerald-600 text-white border-emerald-700'
                       : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-200'
@@ -175,7 +175,7 @@ export function UniversalAppLauncher({onOpenCamera}:{onOpenCamera:()=>void}) {
                   title={`Launch ${app.name}`}
                 >
                   {isCurrent ? <CheckCircle2 size={13} className="shrink-0" /> : <Play size={13} className="shrink-0" />}
-                  <span className="text-[11px] font-black">{isCurrent ? 'Requested' : 'Launch'}</span>
+                  <span className="text-xs font-bold">{isCurrent ? 'Requested' : 'Launch'}</span>
                 </button>
               </div>
 

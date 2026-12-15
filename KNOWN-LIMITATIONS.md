@@ -18,3 +18,5 @@ Owner reported the sensitive-data install block when sharing an APK through What
 
 ## Phone acceptance defect — 15 December 2026
 Owner screenshot showed the persistent My controls panel covering the viewport. Source confirmed it always expanded even in inactive touch mode. New build collapses setup, retains active pause and navigation, keeps session components mounted across pages, hides irrelevant scan settings and moves dedicated voice actions first. CI and phone retest required.
+
+Mobile root audit: replaced one-slot internal Back with bounded route history, hid closed navigation from focus, constrained shared layout sizing, kept sensor readiness visible when controls are collapsed, enlarged app shortcut targets and guarded launch errors. Added 25-route large-controls regression. Hardware and provider behavior still requires phone testing.

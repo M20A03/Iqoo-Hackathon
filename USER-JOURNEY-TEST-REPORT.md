@@ -10,3 +10,5 @@ Additional candidate tests cover contact removal cancellation/confirmation, Unic
 
 ## Mobile first-viewport regression
 Added compact panel and actual bottom-navigation tests plus first-viewport assertions for home, voice and settings, keeping the existing switch and typed voice-scan journey coverage. Phone retest pending.
+
+Mobile root regression covers all 25 sidebar routes with large controls, verifies rendered workspace content, no horizontal document overflow, closed drawer visibility, first-viewport content on portrait phones, and existing core task interactions. Added custom phrase remove cancellation/confirmation. Tests must actually pass on candidate before certification.
