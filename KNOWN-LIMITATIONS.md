@@ -15,3 +15,6 @@ Current native-first increments add selected-contact import, rate/pitch and expl
 
 ## Alpha.4 Play Protect correction
 Owner reported the sensitive-data install block when sharing an APK through WhatsApp. Canonical `sahayak` declared a custom Home/Back accessibility service, consistent with Google's enhanced fraud protection policy. Removed the service, its configuration, native bridge and UI actions entirely; retained foreground scanner, AAC, camera, speech and system accessibility settings. No claim of device-wide control. New versionCode 13, alpha.4. Inspect packaged manifest, run CI and install on the affected phone with Play Protect enabled. Exact reported APK was not supplied for analysis, so installation success must be confirmed. No attempt to bypass security; use official developer appeal if a compliant build remains blocked. Legacy prototypes are not release artifacts.
+
+## Phone acceptance defect — 15 December 2026
+Owner screenshot showed the persistent My controls panel covering the viewport. Source confirmed it always expanded even in inactive touch mode. New build collapses setup, retains active pause and navigation, keeps session components mounted across pages, hides irrelevant scan settings and moves dedicated voice actions first. CI and phone retest required.

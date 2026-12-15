@@ -7,3 +7,6 @@ Manual acceptance: after setup, complete AAC phrase selection, external app open
 Alpha.2 regression scope: native speech resource query settles without microphone permission change; voice/typed dialer cancellation never opens real dialer; language packs and script coverage unit checks; measured calibration math tests. Actual camera recognition, physical speech, Android external app actions, one-switch hardware, native-script spelling and fatigue not measured. Use supervised consent-based task completion protocol after engineering checks.
 
 Additional candidate tests cover contact removal cancellation/confirmation, Unicode composer cursor and undo, speech preference bounds, and import preview/cancellation. Hardware availability inventory does not activate sensors. Native contact/document selection and installed voice behavior require physical verification.
+
+## Mobile first-viewport regression
+Added compact panel and actual bottom-navigation tests plus first-viewport assertions for home, voice and settings, keeping the existing switch and typed voice-scan journey coverage. Phone retest pending.
